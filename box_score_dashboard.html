@@ -165,7 +165,7 @@ function body(){
 function meta(){
   const day=DATA.days[cur];
   const run=DATA.generated?new Date(DATA.generated).toLocaleString('en-US',{timeZone:'America/Chicago',weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'';
-  document.getElementById('sub').textContent=`${longLbl(day.date)}${run?` • Updated ${run} CT`:''}`;
+  document.getElementById('sub').textContent=run?`Updated ${run} CT`:'';
   const off=DATA.teams.filter(t=>!day.games[t]&&!(day.pending||[]).includes(t));
   document.getElementById('foot').textContent=`Off-day teams (no game on ${pillLbl(day.date)}): ${off.length?off.join(', '):'None'}.`;
   document.getElementById('src').textContent=[day.note,DATA.note].filter(Boolean).join(' ');
