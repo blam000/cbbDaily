@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Daily CBB Player Update</title>
+<meta name="claude:search" content="A daily college men's basketball box score dashboard for a tracked list of players across D1, D2, D3 and NAIA programs. Toggle between the two most recent game days, sort the 14-column stat table, and click a player to open a detail drawer with shooting splits. Light blue sports stat-sheet style, like a box score page.">
+<style>
+:root{color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;background:#F0F6FC;color:#0F172A;font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1280px;margin:0 auto;padding:24px 5px 40px}
+header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:16px;margin-bottom:20px;padding:0 4px}
+.ttl{display:flex;align-items:center;gap:10px}
+h1{font-size:24px;font-weight:700;color:#0F172A;letter-spacing:-0.02em;line-height:1.2;margin:0}
+.sub{font-size:13px;font-weight:500;color:#475569;margin-top:4px}
+.pills{background:#E0EEFA;border:1px solid #BFDBFE;border-radius:9999px;padding:4px;display:inline-flex;gap:4px}
+.pill{background:transparent;color:#1E40AF;font-size:13px;font-weight:600;padding:6px 14px;border-radius:9999px;border:none;cursor:pointer;font-family:inherit;white-space:nowrap}
+.pill.on{background:#2563EB;color:#FFFFFF;box-shadow:0 1px 3px rgba(37,99,235,0.3)}
+.pill:focus-visible,.x:focus-visible,tbody tr:focus-visible{outline:2px solid #2563EB;outline-offset:2px}
+.card{background:#FFFFFF;border:1px solid #DBEAFE;border-radius:12px;box-shadow:0 4px 16px rgba(15,23,42,0.05);overflow-x:auto}
+table{width:100%;border-collapse:separate;border-spacing:0;min-width:1020px}
+thead tr{background:#EFF6FF}
+th{background:#EFF6FF;border-bottom:2px solid #BFDBFE;font-size:11px;text-transform:uppercase;font-weight:700;color:#1E3A8A;letter-spacing:0.05em;padding:12px 10px;text-align:center;cursor:pointer;user-select:none;white-space:nowrap}
+th:first-child{padding:12px 10px 12px 4px;text-align:left}
+th:last-child{padding:12px 4px 12px 10px;text-align:left}
+th .ar{margin-left:4px;color:#94A3B8;font-size:9px}
+th .ar.act{color:#2563EB}
+td{padding:10px;text-align:center;border-bottom:1px solid #EEF2F7;font-variant-numeric:tabular-nums;font-size:13px;color:#1E293B;background:#FFFFFF}
+td:first-child{padding:10px 10px 10px 4px;text-align:left}
+td:last-child{padding:10px 4px 10px 10px;text-align:left}
+tbody tr:last-child td{border-bottom:none}
+.stk{position:sticky;left:0}
+th.stk{z-index:3;background:#EFF6FF}
+td.stk{z-index:2;background:#FFFFFF;box-shadow:2px 0 4px -2px rgba(15,23,42,0.08)}
+tr.act{cursor:pointer}
+tr.act:hover td{background:#F8FAFC}
+tr.act:hover td.pts{background:#EFF6FF}
+tr.dnp td{background:#F8FAFC;color:#94A3B8}
+tr.dnp td.pts{background:#EFF6FF}
+.nm{font-size:14px;font-weight:600;color:#0F172A}
+.tm{font-size:12px;font-weight:400;color:#64748B;margin-top:2px}
+tr.dnp .nm,tr.dnp .tm,tr.dnp .od,tr.dnp .rt{color:#94A3B8}
+.min{font-size:13.5px;font-weight:500;color:#1E293B}
+.dnpt{font-size:13px;font-weight:500;color:#94A3B8}
+td.pts{background:#EFF6FF;font-size:14px;font-weight:700;color:#1D4ED8}
+tr.dnp td.pts{color:#94A3B8;font-weight:500}
+.rt{color:#0F172A;font-weight:600}
+.od{font-size:12px;color:#64748B;margin-left:3px}
+.wl{display:inline-flex;align-items:center;justify-content:center;width:26px;height:22px;border-radius:6px;font-size:12px;font-weight:700}
+.wl.W{background:#DCFCE7;color:#166534}
+.wl.L{background:#FEE2E2;color:#991B1B}
+td.sc{font-size:13px;font-weight:500;color:#334155;white-space:nowrap}
+tr.dnp td.sc{color:#94A3B8}
+.empty{padding:28px;text-align:center;color:#64748B;font-size:14px}
+.foot{margin-top:14px;padding:0 4px;font-size:12.5px;color:#64748B}
+.src{margin-top:6px;padding:0 4px;font-size:12px;color:#94A3B8}
+.bd{position:fixed;inset:0;background:rgba(15,23,42,0.35);opacity:0;pointer-events:none;transition:opacity .2s;z-index:20}
+.bd.open{opacity:1;pointer-events:auto}
+.dr{position:fixed;top:0;right:0;bottom:0;width:380px;max-width:100vw;background:#FFFFFF;box-shadow:-8px 0 30px rgba(15,23,42,0.14);transform:translateX(100%);transition:transform .25s ease;z-index:21;display:flex;flex-direction:column}
+.dr.open{transform:none}
+@media (prefers-reduced-motion:reduce){.dr,.bd{transition:none}}
+.dh{background:#EFF6FF;border-bottom:1px solid #BFDBFE;padding:20px 22px 18px;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex:none}
+.dn{font-size:20px;font-weight:700;color:#0F172A;line-height:1.25}
+.ds{font-size:13px;font-weight:500;color:#1E40AF;margin-top:4px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.x{width:32px;height:32px;border-radius:8px;border:1px solid #BFDBFE;background:#FFFFFF;color:#1E40AF;font-size:20px;line-height:1;cursor:pointer;flex:none;font-family:inherit}
+.x:hover{background:#DBEAFE}
+.db{padding:20px 22px;overflow-y:auto;flex:1}
+.g4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.g4 div,.g6 div{background:#EFF6FF;border:1px solid #BFDBFE;border-radius:8px;padding:10px 6px;text-align:center}
+.g6 div{background:#F8FAFC;border-color:#E2E8F0}
+.k{font-size:11px;font-weight:700;color:#1E3A8A;letter-spacing:0.05em;text-transform:uppercase}
+.v{font-size:22px;font-weight:700;color:#0F172A;font-variant-numeric:tabular-nums;margin-top:2px}
+.g6 .v{font-size:17px}
+.h3{font-size:12px;font-weight:700;color:#475569;text-transform:uppercase;letter-spacing:0.05em;margin:22px 0 10px}
+.bar{margin-bottom:12px}
+.bl{display:flex;justify-content:space-between;font-size:13px;font-weight:600;color:#0F172A;font-variant-numeric:tabular-nums;margin-bottom:5px}
+.bl span:last-child{color:#475569;font-weight:500}
+.tr{height:8px;background:#E2E8F0;border-radius:9999px;overflow:hidden}
+.fl{height:100%;background:#2563EB;border-radius:9999px}
+.g6{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <div class="ttl">
+        <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="11.5" fill="#DBEAFE" stroke="#2563EB" stroke-width="1.6"/><path d="M1.5 13h23M13 1.5v23M4.9 4.9c3.6 3.6 3.6 12.6 0 16.2M21.1 4.9c-3.6 3.6-3.6 12.6 0 16.2" fill="none" stroke="#2563EB" stroke-width="1.4"/></svg>
+        <h1>Daily CBB Player Update</h1>
+      </div>
+      <div class="sub" id="sub"></div>
+    </div>
+    <div class="pills" id="pills" role="tablist" aria-label="Game day"></div>
+  </header>
+  <div class="card"><table><thead><tr id="hd"></tr></thead><tbody id="bd"></tbody></table></div>
+  <div class="foot" id="foot"></div>
+  <div class="src" id="src"></div>
+</div>
+<div class="bd" id="bk"></div>
+<aside class="dr" id="dr" role="dialog" aria-modal="true" aria-labelledby="dn" aria-hidden="true">
+  <div class="dh"><div><div class="dn" id="dn"></div><div class="ds" id="ds"></div></div><button class="x" id="x" aria-label="Close">×</button></div>
+  <div class="db" id="db"></div>
+</aside>
+<script>
+const DATA = {"teams": ["Minnesota", "St. Thomas (MN)", "North Dakota", "North Dakota State", "Creighton", "Drake", "Loyola Chicago", "St. Cloud State", "Minnesota Duluth", "Northern State", "Bemidji State", "Concordia-St. Paul", "Florida Tech", "Wheaton (IL)", "Gustavus Adolphus", "Bethel (MN)", "Emory", "UW-Superior", "Augsburg", "Macalester", "Dakota State", "Northwestern (IA)"], "days": [{"date": "2026-12-08", "pending": ["North Dakota State"], "note": "North Dakota State at Idaho (8 p.m. CT tip) was still in progress when this was built, so it is not included yet.", "games": {"Minnesota": {"team": "Minnesota", "opp": "Illinois", "ts": 77, "os": 91, "wl": "L", "url": "https://gophersports.com/sports/mens-basketball/stats/2026-27/no-2-illinois/boxscore/23253"}}, "players": [{"name": "Nolen Anderson", "team": "Minnesota", "dnp": false, "min": 7, "fgm": 2, "fga": 4, "tpm": 1, "tpa": 2, "ftm": 0, "fta": 0, "oreb": 0, "dreb": 1, "reb": 1, "pf": 0, "ast": 1, "to": 0, "blk": 0, "stl": 1, "pts": 5}, {"name": "Cedric Tomes", "team": "Minnesota", "dnp": true}]}, {"date": "2026-12-06", "games": {"North Dakota State": {"team": "North Dakota State", "opp": "Washington State", "ts": 95, "os": 86, "wl": "W", "url": "https://gobison.com/sports/mens-basketball/stats/2026-27/washington-state/boxscore/17742"}}, "players": [{"name": "Max Iversen", "team": "North Dakota State", "dnp": false, "min": 27, "fgm": 5, "fga": 11, "tpm": 4, "tpa": 6, "ftm": 4, "fta": 6, "oreb": 0, "dreb": 3, "reb": 3, "pf": 4, "ast": 5, "to": 4, "blk": 0, "stl": 1, "pts": 18}]}], "note": "Stats from official athletics box scores. — means a stat wasn't available."};
+{
+const D='—';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const dt=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const pillLbl=s=>dt(s).toLocaleDateString('en-US',{weekday:'short',month:'short',day:'2-digit'});
+const longLbl=s=>dt(s).toLocaleDateString('en-US',{weekday:'long',month:'short',day:'2-digit',year:'numeric'});
+const COLS=[
+ ['Player','name','stk',{minWidth:'175px',width:'17%'}],['MIN','min','',{width:'54px'}],['PTS','pts','',{width:'58px'}],
+ ['REB (O-D)','reb','',{width:'84px'}],['AST','ast','',{width:'52px'}],['STL','stl','',{width:'52px'}],['BLK','blk','',{width:'52px'}],
+ ['TO','to','',{width:'52px'}],['FG','fgm','',{width:'64px'}],['3PT','tpm','',{width:'64px'}],['FT','ftm','',{width:'64px'}],
+ ['PF','pf','',{width:'50px'}],['W/L','wl','',{width:'54px'}],['Score','score','',{minWidth:'195px',width:'18%'}]];
+let cur=0,sk=null,sd=-1;
+const num=v=>(v===null||v===undefined||v==='')?null:v;
+const show=v=>num(v)===null?D:v;
+const ma=(m,a)=>(num(m)===null||num(a)===null)?D:`${m}-${a}`;
+const pct=(m,a)=>(num(m)===null||num(a)===null||a===0)?null:m/a*100;
+const scoreTxt=g=>(g.ts==null||g.os==null)?D:`${g.team} ${g.ts}, ${g.opp} ${g.os}`;
+function rows(){
+  const day=DATA.days[cur];
+  return day.players.map(p=>({...p,g:day.games[p.team]}));
+}
+function defaultSort(a){
+  const act=a.filter(p=>!p.dnp),dn=a.filter(p=>p.dnp);
+  act.sort((x,y)=>(y.pts??-1)-(x.pts??-1)||(y.min??-1)-(x.min??-1)||x.name.localeCompare(y.name));
+  dn.sort((x,y)=>x.team.localeCompare(y.team)||x.name.localeCompare(y.name));
+  return act.concat(dn);
+}
+function keyVal(p,k){
+  if(k==='name')return p.name;if(k==='wl')return p.g.wl;if(k==='score')return p.g.team+' '+p.g.opp;
+  return p[k];
+}
+function sorted(){
+  const a=rows();
+  if(!sk)return defaultSort(a);
+  const act=a.filter(p=>!p.dnp),dn=a.filter(p=>p.dnp);
+  const cmp=(x,y)=>{let A=keyVal(x,sk),B=keyVal(y,sk);
+    if(A==null&&B==null)return x.name.localeCompare(y.name);if(A==null)return 1;if(B==null)return -1;
+    const r=typeof A==='string'?A.localeCompare(B):A-B;return (r*sd)||x.name.localeCompare(y.name)};
+  act.sort(cmp);dn.sort((x,y)=>x.team.localeCompare(y.team)||x.name.localeCompare(y.name));
+  return act.concat(dn);
+}
+function head(){
+  document.getElementById('hd').innerHTML=COLS.map(([l,k,c,st],i)=>{
+    const on=sk===k;const arrow=on?(sd<0?'▼':'▲'):(k===null?'':'▼');
+    const style=Object.entries(st).map(([a,b])=>a.replace(/[A-Z]/g,m=>'-'+m.toLowerCase())+':'+b).join(';');
+    return `<th class="${c}" style="${style}" data-k="${k}" aria-sort="${on?(sd<0?'descending':'ascending'):'none'}">${l}<span class="ar${on?' act':''}">${arrow}</span></th>`}).join('');
+}
+function body(){
+  const day=DATA.days[cur];const list=sorted();
+  const tb=document.getElementById('bd');
+  if(!list.length){tb.innerHTML=`<tr><td colspan="14" class="empty">No tracked teams played on this date.</td></tr>`;return}
+  tb.innerHTML=list.map((p,i)=>{
+    const g=p.g;const wl=g.wl?`<span class="wl ${g.wl}">${g.wl}</span>`:D;
+    if(p.dnp)return `<tr class="dnp"><td class="stk"><div class="nm">${esc(p.name)}</div><div class="tm">${esc(p.team)}</div></td><td><span class="dnpt">DNP</span></td><td class="pts">${D}</td>${`<td>${D}</td>`.repeat(9)}<td>${wl}</td><td class="sc">${esc(scoreTxt(g))}</td></tr>`;
+    const reb=num(p.reb)===null?D:`<span class="rt">${p.reb}</span>${num(p.oreb)!==null&&num(p.dreb)!==null?`<span class="od">(${p.oreb}-${p.dreb})</span>`:''}`;
+    return `<tr class="act" tabindex="0" data-i="${esc(p.name)}"><td class="stk"><div class="nm">${esc(p.name)}</div><div class="tm">${esc(p.team)}</div></td><td><span class="min">${show(p.min)}</span></td><td class="pts">${show(p.pts)}</td><td>${reb}</td><td>${show(p.ast)}</td><td>${show(p.stl)}</td><td>${show(p.blk)}</td><td>${show(p.to)}</td><td>${ma(p.fgm,p.fga)}</td><td>${ma(p.tpm,p.tpa)}</td><td>${ma(p.ftm,p.fta)}</td><td>${show(p.pf)}</td><td>${wl}</td><td class="sc">${esc(scoreTxt(g))}</td></tr>`;
+  }).join('');
+}
+function meta(){
+  const day=DATA.days[cur];
+  const act=day.players.filter(p=>!p.dnp).length;const teams=Object.keys(day.games).length;
+  document.getElementById('sub').textContent=`${longLbl(day.date)} • ${act} Players Active • ${teams} Teams Played`;
+  const off=DATA.teams.filter(t=>!day.games[t]&&!(day.pending||[]).includes(t));
+  document.getElementById('foot').textContent=`Off-day teams (no game on ${pillLbl(day.date)}): ${off.length?off.join(', '):'None'}.`;
+  document.getElementById('src').textContent=[day.note,DATA.note].filter(Boolean).join(' ');
+  document.getElementById('pills').innerHTML=DATA.days.map((d,i)=>`<button class="pill${i===cur?' on':''}" role="tab" aria-selected="${i===cur}" data-d="${i}">${pillLbl(d.date)}</button>`).join('');
+}
+function render(){meta();head();body()}
+document.getElementById('pills').addEventListener('click',e=>{const b=e.target.closest('.pill');if(!b)return;cur=+b.dataset.d;sk=null;sd=-1;render()});
+document.getElementById('hd').addEventListener('click',e=>{const th=e.target.closest('th');if(!th)return;const k=th.dataset.k;
+  if(sk===k){sd=-sd}else{sk=k;sd=(k==='name'||k==='score'||k==='wl')?1:-1}head();body()});
+const dr=document.getElementById('dr'),bk=document.getElementById('bk');let lastFocus=null;
+function bar(l,m,a){const p=pct(m,a);return `<div class="bar"><div class="bl"><span>${l} ${p===null?D:p.toFixed(1)+'%'}</span><span>${ma(m,a)}</span></div><div class="tr"><div class="fl" style="width:${p===null?0:Math.min(100,p)}%"></div></div></div>`}
+function openDr(name){
+  const p=rows().find(r=>r.name===name);if(!p||p.dnp)return;const g=p.g;
+  document.getElementById('dn').textContent=p.name;
+  document.getElementById('ds').innerHTML=`<span>${esc(p.team)}</span>${g.wl?`<span class="wl ${g.wl}">${g.wl}</span>`:''}<span>${esc(scoreTxt(g))}</span>`;
+  const c=(k,v)=>`<div><div class="k">${k}</div><div class="v">${show(v)}</div></div>`;
+  document.getElementById('db').innerHTML=`<div class="g4">${c('MIN',p.min)}${c('PTS',p.pts)}${c('REB',p.reb)}${c('AST',p.ast)}</div>
+  <div class="h3">Shooting</div>${bar('FG%',p.fgm,p.fga)}${bar('3PT%',p.tpm,p.tpa)}${bar('FT%',p.ftm,p.fta)}
+  <div class="h3">More stats</div><div class="g6">${c('O-REB',p.oreb)}${c('D-REB',p.dreb)}${c('STL',p.stl)}${c('BLK',p.blk)}${c('TO',p.to)}${c('PF',p.pf)}</div>
+  ${g.url?`<div class="src" style="padding:0;margin-top:18px"><a href="${esc(g.url)}" target="_blank" rel="noopener" style="color:#2563EB">Official box score</a></div>`:''}`;
+  lastFocus=document.activeElement;dr.classList.add('open');bk.classList.add('open');dr.setAttribute('aria-hidden','false');document.getElementById('x').focus();
+}
+function closeDr(){dr.classList.remove('open');bk.classList.remove('open');dr.setAttribute('aria-hidden','true');if(lastFocus)lastFocus.focus()}
+document.getElementById('bd').addEventListener('click',e=>{const tr=e.target.closest('tr.act');if(tr)openDr(tr.dataset.i)});
+document.getElementById('bd').addEventListener('keydown',e=>{if(e.key==='Enter'){const tr=e.target.closest('tr.act');if(tr)openDr(tr.dataset.i)}});
+document.getElementById('x').addEventListener('click',closeDr);bk.addEventListener('click',closeDr);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&dr.classList.contains('open'))closeDr()});
+render();
+}
+</script>
+</body>
+</html>
