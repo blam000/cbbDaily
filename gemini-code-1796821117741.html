@@ -1,0 +1,1008 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Minneapolis XXXI — FPTS Bar Chart Race</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 24px;
+      display: flex;
+      justify-content: center;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 960px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 24px;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.45);
+    }
+
+    .header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 14px;
+    }
+
+    .header h1 {
+      font-size: 1.45rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    button.ctrl-btn {
+      background: #0284c7;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      touch-action: manipulation;
+      transition: background 0.15s ease;
+    }
+
+    button.ctrl-btn:hover { background: #0369a1; }
+    button.ctrl-btn.secondary { background: #334155; }
+    button.ctrl-btn.secondary:hover { background: #475569; }
+
+    .toolbar-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .mode-toggle {
+      display: inline-flex;
+      flex-wrap: wrap;
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 3px;
+      gap: 4px;
+    }
+
+    .mode-btn {
+      background: transparent;
+      color: var(--muted);
+      border: none;
+      border-radius: 6px;
+      padding: 6px 12px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      touch-action: manipulation;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .mode-btn:hover {
+      color: var(--text);
+      background: rgba(51, 65, 85, 0.45);
+    }
+
+    .mode-btn.active {
+      background: #0284c7;
+      color: #ffffff;
+    }
+
+    .mode-btn .label-short {
+      display: none;
+    }
+
+    .year-select {
+      background: #0f172a;
+      color: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 12px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      cursor: pointer;
+      outline: none;
+      touch-action: manipulation;
+    }
+
+    .year-select:hover,
+    .year-select:focus {
+      border-color: var(--accent);
+    }
+
+    .status-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+      padding: 12px 16px;
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      min-height: 54px;
+    }
+
+    .week-badge {
+      font-size: 1.25rem;
+      font-weight: 800;
+      color: var(--accent);
+    }
+
+    .week-nav {
+      display: none;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .week-nav.visible {
+      display: flex;
+    }
+
+    .nav-arrow {
+      background: #1e293b;
+      color: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      width: 34px;
+      height: 30px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      touch-action: manipulation;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .nav-arrow:hover:not(:disabled) {
+      background: #334155;
+      border-color: var(--accent);
+    }
+
+    .nav-arrow:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    .chart {
+      position: relative;
+      height: 552px; /* 12 rows * 46px (desktop) */
+      width: 100%;
+    }
+
+    .row {
+      position: absolute;
+      left: 0;
+      right: 0;
+      height: 38px;
+      display: grid;
+      grid-template-columns: 32px 190px 1fr 76px;
+      align-items: center;
+      gap: 12px;
+      transition: transform 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: transform;
+    }
+
+    .rank {
+      font-weight: 700;
+      font-size: 0.9rem;
+      color: #ffffff;
+      text-align: right;
+    }
+
+    .rank.top-1 {
+      color: #fbbf24;
+    }
+
+    .team-name {
+      font-size: 0.9rem;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .bar-track {
+      position: relative;
+      height: 26px;
+      background: rgba(15, 23, 42, 0.65);
+      border-radius: 6px;
+      overflow: hidden;
+    }
+
+    .bar-label {
+      display: none;
+      position: absolute;
+      inset: 0 8px 0 8px;
+      align-items: center;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: #ffffff;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      z-index: 3;
+      pointer-events: none;
+    }
+
+    .zero-line {
+      display: none;
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 50%;
+      width: 2px;
+      background: rgba(248, 250, 252, 0.55);
+      transform: translateX(-1px);
+      z-index: 2;
+      pointer-events: none;
+    }
+
+    .chart.mode-pm .zero-line {
+      display: block;
+    }
+
+    .bar-fill {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 0;
+      width: 0%;
+      border-radius: 6px;
+      z-index: 1;
+    }
+
+    .score {
+      font-variant-numeric: tabular-nums;
+      font-size: 0.95rem;
+      font-weight: 700;
+      text-align: right;
+      color: var(--text);
+    }
+
+    .score.pos { color: #4ade80; }
+    .score.neg { color: #f87171; }
+
+    /* Mobile Portrait Optimization (all 12 bars fit without scroll) */
+    @media (max-width: 640px) {
+      body {
+        padding: 8px;
+      }
+
+      .container {
+        padding: 12px;
+        border-radius: 12px;
+      }
+
+      .header {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 8px;
+        margin-bottom: 8px;
+      }
+
+      .header h1 {
+        font-size: 1.05rem;
+        line-height: 1.25;
+      }
+
+      .controls {
+        width: 100%;
+        gap: 8px;
+      }
+
+      button.ctrl-btn {
+        flex: 1;
+        padding: 7px 10px;
+        font-size: 0.82rem;
+      }
+
+      .toolbar-row {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 8px;
+        margin-bottom: 8px;
+      }
+
+      .mode-toggle {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        width: 100%;
+      }
+
+      .mode-btn {
+        padding: 6px 4px;
+        font-size: 0.78rem;
+        text-align: center;
+      }
+
+      .mode-btn .label-full {
+        display: none;
+      }
+
+      .mode-btn .label-short {
+        display: inline;
+      }
+
+      .year-select {
+        width: 100%;
+        padding: 6px 10px;
+        font-size: 0.84rem;
+      }
+
+      .status-bar {
+        margin-bottom: 10px;
+        padding: 7px 12px;
+        min-height: 40px;
+      }
+
+      .week-badge {
+        font-size: 1rem;
+      }
+
+      .nav-arrow {
+        width: 38px;
+        height: 30px;
+      }
+
+      .row {
+        height: 28px;
+        grid-template-columns: 22px 1fr 48px;
+        gap: 8px;
+      }
+
+      .team-name {
+        display: none;
+      }
+
+      .bar-track {
+        height: 26px;
+      }
+
+      .bar-label {
+        display: flex;
+      }
+
+      .rank {
+        font-size: 0.82rem;
+      }
+
+      .score {
+        font-size: 0.84rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1 id="chartTitle">Minneapolis XXXI — 2026 Most Points Scored</h1>
+      <div class="controls">
+        <button id="toggleBtn" class="ctrl-btn">Pause</button>
+        <button id="restartBtn" class="ctrl-btn secondary">Restart</button>
+      </div>
+    </div>
+
+    <div class="toolbar-row">
+      <div class="mode-toggle" role="group" aria-label="Chart Metric">
+        <button id="pfBtn" class="mode-btn active">
+          <span class="label-full">Most Points Scored</span>
+          <span class="label-short">Points For</span>
+        </button>
+        <button id="paBtn" class="mode-btn">
+          <span class="label-full">Fewest Points Against</span>
+          <span class="label-short">Points Against</span>
+        </button>
+        <button id="pmBtn" class="mode-btn">
+          <span class="label-full">Plus/Minus</span>
+          <span class="label-short">Plus/Minus</span>
+        </button>
+      </div>
+      <select id="yearSelect" class="year-select" aria-label="Select Season Year">
+        <option value="2026" selected>2026</option>
+        <option value="2025">2025</option>
+        <option value="2024">2024</option>
+        <option value="2023">2023</option>
+        <option value="2022">2022</option>
+        <option value="2021">2021</option>
+        <option value="2020">2020</option>
+        <option value="2019">2019</option>
+        <option value="2018">2018</option>
+        <option value="2017">2017</option>
+        <option value="2016">2016</option>
+      </select>
+    </div>
+
+    <div class="status-bar">
+      <div class="week-badge" id="weekLabel">Week 1 of 13</div>
+      <div class="week-nav" id="weekNav">
+        <button id="prevWeekBtn" class="nav-arrow" aria-label="Previous week" title="Previous week">&#9664;</button>
+        <button id="nextWeekBtn" class="nav-arrow" aria-label="Next week" title="Next week">&#9654;</button>
+      </div>
+    </div>
+
+    <div class="chart" id="chart"></div>
+  </div>
+
+  <script>
+    // Regular season head-to-head results by year
+    // Format: [awayTeam, awayScore, homeTeam, homeScore]
+    const SEASON_MATCHUPS = {
+      "2026": [
+        [ ["Spiderman", 90, "Fightless Carp", 144], ["Down In Flames", 113, "Blind Squirrel", 97], ["One & Done", 76, "Green Goo", 114], ["Fat Boy Slim", 118, "Rage Owns", 99], ["Almost Gone", 142, "BaldyLocks", 98], ["fantALsy", 101, "The Replacements", 121] ],
+        [ ["Spiderman", 112, "The Replacements", 88], ["Fat Boy Slim", 110, "Blind Squirrel", 73], ["One & Done", 113, "Fightless Carp", 87], ["Down In Flames", 101, "BaldyLocks", 96], ["Rage Owns", 79, "Almost Gone", 95], ["Green Goo", 181, "fantALsy", 79] ],
+        [ ["Fat Boy Slim", 127, "Spiderman", 108], ["One & Done", 107, "Down In Flames", 137], ["Rage Owns", 127, "The Replacements", 102], ["Green Goo", 119, "BaldyLocks", 84], ["Blind Squirrel", 104, "fantALsy", 99], ["Almost Gone", 73, "Fightless Carp", 125] ],
+        [ ["Spiderman", 136, "fantALsy", 69], ["Fat Boy Slim", 111, "BaldyLocks", 109], ["One & Done", 92, "The Replacements", 107], ["Down In Flames", 120, "Almost Gone", 80], ["Rage Owns", 114, "Blind Squirrel", 111], ["Green Goo", 86, "Fightless Carp", 126] ],
+        [ ["Spiderman", 92, "Rage Owns", 73], ["Fat Boy Slim", 106, "fantALsy", 88], ["One & Done", 145, "Almost Gone", 87], ["Down In Flames", 161, "Green Goo", 114], ["BaldyLocks", 111, "Fightless Carp", 145], ["The Replacements", 132, "Blind Squirrel", 91] ],
+        [ ["Down In Flames", 89, "Spiderman", 119], ["Fat Boy Slim", 105, "One & Done", 87], ["Rage Owns", 97, "Green Goo", 125], ["BaldyLocks", 80, "The Replacements", 59], ["Almost Gone", 91, "Blind Squirrel", 78], ["Fightless Carp", 110, "fantALsy", 95] ],
+        [ ["Spiderman", 131, "BaldyLocks", 100], ["Fat Boy Slim", 97, "Fightless Carp", 88], ["One & Done", 113, "Blind Squirrel", 66], ["Down In Flames", 90, "The Replacements", 96], ["Rage Owns", 125, "fantALsy", 84], ["Green Goo", 106, "Almost Gone", 77] ],
+        [ ["Spiderman", 76, "Green Goo", 124], ["Fat Boy Slim", 71, "Almost Gone", 109], ["One & Done", 141, "fantALsy", 86], ["Down In Flames", 96, "Rage Owns", 125], ["BaldyLocks", 79, "Blind Squirrel", 88], ["The Replacements", 95, "Fightless Carp", 52] ],
+        [ ["One & Done", 115, "Spiderman", 142], ["Fat Boy Slim", 97, "Down In Flames", 120], ["Rage Owns", 102, "BaldyLocks", 99], ["Green Goo", 89, "The Replacements", 85], ["Blind Squirrel", 125, "Fightless Carp", 89], ["Almost Gone", 74, "fantALsy", 144] ],
+        [ ["Spiderman", 113, "Almost Gone", 82], ["Fat Boy Slim", 121, "The Replacements", 99], ["One & Done", 109, "BaldyLocks", 94], ["Down In Flames", 118, "fantALsy", 87], ["Rage Owns", 94, "Fightless Carp", 141], ["Green Goo", 147, "Blind Squirrel", 145] ],
+        [ ["Spiderman", 128, "Blind Squirrel", 79], ["Fat Boy Slim", 118, "Green Goo", 87], ["One & Done", 67, "Rage Owns", 115], ["Down In Flames", 102, "Fightless Carp", 112], ["BaldyLocks", 103, "fantALsy", 51], ["The Replacements", 110, "Almost Gone", 116] ],
+        [ ["Fat Boy Slim", 96, "Spiderman", 150], ["One & Done", 106, "Down In Flames", 125], ["Rage Owns", 86, "The Replacements", 112], ["Green Goo", 92, "BaldyLocks", 123], ["Blind Squirrel", 112, "fantALsy", 73], ["Almost Gone", 109, "Fightless Carp", 91] ],
+        [ ["Down In Flames", 98, "Spiderman", 119], ["Fat Boy Slim", 87, "One & Done", 104], ["Rage Owns", 85, "Green Goo", 98], ["BaldyLocks", 79, "The Replacements", 108], ["Almost Gone", 95, "Blind Squirrel", 105], ["Fightless Carp", 82, "fantALsy", 95] ]
+      ],
+      "2025": [
+        [ ["Down In Flames", 96, "Blind Squirrel", 104], ["Spiderman", 96, "Fightless Carp", 102], ["One & Done", 73, "Green Goo", 112], ["Fat Boy Slim", 95, "Rage Owns", 103], ["Totally Rad", 88, "Baldy to the Billups", 84], ["fantALsy", 97, "The Replacements", 110] ],
+        [ ["fantALsy", 79, "Blind Squirrel", 95], ["Spiderman", 117, "Fat Boy Slim", 97], ["Green Goo", 124, "Baldy to the Billups", 110], ["Fightless Carp", 121, "Totally Rad", 119], ["Rage Owns", 87, "The Replacements", 99], ["One & Done", 112, "Down In Flames", 112] ],
+        [ ["Fat Boy Slim", 112, "Blind Squirrel", 131], ["One & Done", 129, "Fightless Carp", 108], ["Down In Flames", 86, "Baldy to the Billups", 91], ["Spiderman", 80, "The Replacements", 78], ["Rage Owns", 71, "Totally Rad", 96], ["Green Goo", 114, "fantALsy", 94] ],
+        [ ["Fat Boy Slim", 97, "Baldy to the Billups", 113], ["One & Done", 86, "The Replacements", 91], ["Down In Flames", 91, "Totally Rad", 129], ["Spiderman", 92, "fantALsy", 127], ["Rage Owns", 102, "Blind Squirrel", 139], ["Green Goo", 117, "Fightless Carp", 153] ],
+        [ ["Fat Boy Slim", 132, "One & Done", 110], ["Down In Flames", 113, "Spiderman", 145], ["Rage Owns", 105, "Green Goo", 131], ["Baldy to the Billups", 99, "The Replacements", 97], ["Totally Rad", 76, "Blind Squirrel", 101], ["Fightless Carp", 82, "fantALsy", 135] ],
+        [ ["Fat Boy Slim", 99, "fantALsy", 74], ["One & Done", 128, "Totally Rad", 114], ["Down In Flames", 94, "Green Goo", 116], ["Spiderman", 116, "Rage Owns", 96], ["Baldy to the Billups", 93, "Fightless Carp", 119], ["The Replacements", 96, "Blind Squirrel", 78] ],
+        [ ["Fat Boy Slim", 128, "Fightless Carp", 115], ["One & Done", 137, "Blind Squirrel", 84], ["Down In Flames", 117, "The Replacements", 146], ["Spiderman", 108, "Baldy to the Billups", 79], ["Rage Owns", 124, "fantALsy", 57], ["Green Goo", 109, "Totally Rad", 106] ],
+        [ ["Fat Boy Slim", 146, "Down In Flames", 103], ["One & Done", 100, "Spiderman", 84], ["Rage Owns", 125, "Baldy to the Billups", 78], ["Green Goo", 101, "The Replacements", 113], ["Blind Squirrel", 82, "Fightless Carp", 105], ["Totally Rad", 102, "fantALsy", 58] ],
+        [ ["Fat Boy Slim", 77, "Totally Rad", 132], ["One & Done", 130, "fantALsy", 85], ["Down In Flames", 102, "Rage Owns", 86], ["Spiderman", 90, "Green Goo", 126], ["Baldy to the Billups", 116, "Blind Squirrel", 82], ["The Replacements", 101, "Fightless Carp", 113] ],
+        [ ["Fat Boy Slim", 110, "The Replacements", 77], ["One & Done", 122, "Baldy to the Billups", 120], ["Down In Flames", 77, "fantALsy", 79], ["Spiderman", 112, "Totally Rad", 117], ["Rage Owns", 98, "Fightless Carp", 91], ["Green Goo", 136, "Blind Squirrel", 122] ],
+        [ ["Fat Boy Slim", 84, "Green Goo", 120], ["One & Done", 92, "Rage Owns", 100], ["Down In Flames", 87, "Fightless Carp", 119], ["Spiderman", 126, "Blind Squirrel", 127], ["Baldy to the Billups", 102, "fantALsy", 67], ["The Replacements", 83, "Totally Rad", 79] ],
+        [ ["Fat Boy Slim", 74, "Spiderman", 83], ["One & Done", 108, "Down In Flames", 110], ["Rage Owns", 85, "The Replacements", 120], ["Green Goo", 119, "Baldy to the Billups", 94], ["Blind Squirrel", 137, "fantALsy", 84], ["Totally Rad", 145, "Fightless Carp", 142] ],
+        [ ["Fat Boy Slim", 85, "One & Done", 95], ["Down In Flames", 115, "Spiderman", 110], ["Rage Owns", 80, "Green Goo", 119], ["Baldy to the Billups", 61, "The Replacements", 104], ["Totally Rad", 111, "Blind Squirrel", 105], ["Fightless Carp", 90, "fantALsy", 61] ],
+        [ ["Fat Boy Slim", 92, "Down In Flames", 112], ["One & Done", 83, "Spiderman", 125], ["Rage Owns", 77, "Baldy to the Billups", 84], ["Green Goo", 156, "The Replacements", 115], ["Blind Squirrel", 141, "Fightless Carp", 113], ["Totally Rad", 77, "fantALsy", 89] ]
+      ],
+      "2024": [
+        [ ["Fat Boy Slim", 116, "Totally Rad", 88], ["Spiderman", 77, "fantALsy", 57], ["Foot Wedge", 109, "Baldy to the Nix", 85], ["One & Done", 92, "Rage Owns", 85], ["Blind Squirrel", 86, "The Replacements", 94], ["Fightless Carp", 98, "Green Goo", 78] ],
+        [ ["Fat Boy Slim", 108, "Blind Squirrel", 84], ["Spiderman", 106, "Fightless Carp", 58], ["Foot Wedge", 80, "The Replacements", 75], ["One & Done", 75, "Green Goo", 54], ["Totally Rad", 112, "Baldy to the Nix", 119], ["fantALsy", 85, "Rage Owns", 73] ],
+        [ ["Fat Boy Slim", 79, "Spiderman", 97], ["Foot Wedge", 82, "One & Done", 56], ["Totally Rad", 95, "fantALsy", 64], ["Blind Squirrel", 83, "Fightless Carp", 41], ["Baldy to the Nix", 91, "Rage Owns", 61], ["The Replacements", 89, "Green Goo", 109] ],
+        [ ["Fat Boy Slim", 84, "The Replacements", 88], ["Spiderman", 97, "Green Goo", 59], ["Foot Wedge", 90, "Totally Rad", 53], ["One & Done", 68, "fantALsy", 90], ["Blind Squirrel", 81, "Baldy to the Nix", 67], ["Fightless Carp", 49, "Rage Owns", 81] ],
+        [ ["Fat Boy Slim", 96, "Rage Owns", 105], ["Spiderman", 74, "Baldy to the Nix", 93], ["Foot Wedge", 55, "Fightless Carp", 97], ["One & Done", 52, "Blind Squirrel", 90], ["Totally Rad", 96, "Green Goo", 113], ["fantALsy", 79, "The Replacements", 83] ],
+        [ ["Fat Boy Slim", 86, "Foot Wedge", 85], ["Spiderman", 66, "One & Done", 94], ["Totally Rad", 72, "Blind Squirrel", 99], ["fantALsy", 69, "Fightless Carp", 78], ["Baldy to the Nix", 120, "The Replacements", 89], ["Rage Owns", 76, "Green Goo", 74] ],
+        [ ["Fat Boy Slim", 99, "Green Goo", 98], ["Spiderman", 41, "The Replacements", 81], ["Foot Wedge", 54, "fantALsy", 71], ["One & Done", 87, "Totally Rad", 106], ["Blind Squirrel", 94, "Rage Owns", 111], ["Fightless Carp", 71, "Baldy to the Nix", 70] ],
+        [ ["Fat Boy Slim", 79, "Baldy to the Nix", 87], ["Spiderman", 135, "Rage Owns", 73], ["Foot Wedge", 97, "Blind Squirrel", 76], ["One & Done", 92, "Fightless Carp", 82], ["Totally Rad", 99, "The Replacements", 96], ["fantALsy", 85, "Green Goo", 60] ],
+        [ ["Fat Boy Slim", 106, "One & Done", 95], ["Spiderman", 71, "Foot Wedge", 99], ["Totally Rad", 78, "Fightless Carp", 65], ["fantALsy", 90, "Blind Squirrel", 83], ["Baldy to the Nix", 130, "Green Goo", 91], ["Rage Owns", 66, "The Replacements", 97] ],
+        [ ["Fat Boy Slim", 101, "fantALsy", 99], ["Spiderman", 52, "Totally Rad", 66], ["Foot Wedge", 83, "Rage Owns", 70], ["One & Done", 72, "Baldy to the Nix", 87], ["Blind Squirrel", 65, "Green Goo", 121], ["Fightless Carp", 52, "The Replacements", 121] ],
+        [ ["Fat Boy Slim", 68, "Fightless Carp", 81], ["Spiderman", 104, "Blind Squirrel", 92], ["Foot Wedge", 60, "Green Goo", 89], ["One & Done", 99, "The Replacements", 56], ["Totally Rad", 109, "Rage Owns", 75], ["fantALsy", 76, "Baldy to the Nix", 141] ],
+        [ ["Fat Boy Slim", 44, "Spiderman", 77], ["Foot Wedge", 65, "One & Done", 88], ["Totally Rad", 131, "fantALsy", 80], ["Blind Squirrel", 94, "Fightless Carp", 74], ["Baldy to the Nix", 63, "Rage Owns", 57], ["The Replacements", 74, "Green Goo", 98] ],
+        [ ["Fat Boy Slim", 72, "Foot Wedge", 87], ["Spiderman", 88, "One & Done", 82], ["Totally Rad", 90, "Blind Squirrel", 76], ["fantALsy", 74, "Fightless Carp", 58], ["Baldy to the Nix", 77, "The Replacements", 105], ["Rage Owns", 79, "Green Goo", 105] ],
+        [ ["Fat Boy Slim", 116, "One & Done", 133], ["Spiderman", 87, "Foot Wedge", 65], ["Totally Rad", 103, "Fightless Carp", 97], ["fantALsy", 83, "Blind Squirrel", 72], ["Baldy to the Nix", 87, "Green Goo", 128], ["Rage Owns", 81, "The Replacements", 97] ]
+      ],
+      "2023": [
+        [ ["Fat Boy Slim", 73, "Totally Rad", 72], ["Spiderman", 85, "fantALsy", 67], ["Foot Wedge", 66, "Baldy to the Max", 95], ["Here's My #, So Call Me Lindy", 60, "Rage Owns", 28], ["Blind Squirrel", 80, "The Replacements", 74], ["Fightless Carp", 90, "Gee Oh Pee", 71] ],
+        [ ["Fat Boy Slim", 85, "Blind Squirrel", 86], ["Spiderman", 71, "Fightless Carp", 71], ["Foot Wedge", 111, "The Replacements", 78], ["Here's My #, So Call Me Lindy", 108, "Gee Oh Pee", 68], ["Totally Rad", 115, "Baldy to the Max", 90], ["fantALsy", 88, "Rage Owns", 93] ],
+        [ ["Fat Boy Slim", 120, "Spiderman", 83], ["Foot Wedge", 101, "Here's My #, So Call Me Lindy", 68], ["Totally Rad", 84, "fantALsy", 94], ["Blind Squirrel", 68, "Fightless Carp", 63], ["Baldy to the Max", 139, "Rage Owns", 85], ["The Replacements", 118, "Gee Oh Pee", 57] ],
+        [ ["Fat Boy Slim", 68, "The Replacements", 86], ["Spiderman", 183, "Gee Oh Pee", 79], ["Foot Wedge", 68, "Totally Rad", 63], ["Here's My #, So Call Me Lindy", 61, "fantALsy", 86], ["Blind Squirrel", 76, "Baldy to the Max", 76], ["Fightless Carp", 82, "Rage Owns", 54] ],
+        [ ["Fat Boy Slim", 92, "Rage Owns", 73], ["Spiderman", 118, "Baldy to the Max", 109], ["Foot Wedge", 77, "Fightless Carp", 59], ["Here's My #, So Call Me Lindy", 79, "Blind Squirrel", 73], ["Totally Rad", 81, "Gee Oh Pee", 100], ["fantALsy", 87, "The Replacements", 107] ],
+        [ ["Fat Boy Slim", 91, "Foot Wedge", 78], ["Spiderman", 57, "Here's My #, So Call Me Lindy", 96], ["Totally Rad", 87, "Blind Squirrel", 69], ["fantALsy", 84, "Fightless Carp", 75], ["Baldy to the Max", 108, "The Replacements", 47], ["Rage Owns", 55, "Gee Oh Pee", 90] ],
+        [ ["Fat Boy Slim", 120, "Gee Oh Pee", 78], ["Spiderman", 80, "The Replacements", 78], ["Foot Wedge", 91, "fantALsy", 80], ["Here's My #, So Call Me Lindy", 70, "Totally Rad", 56], ["Blind Squirrel", 87, "Rage Owns", 69], ["Fightless Carp", 93, "Baldy to the Max", 57] ],
+        [ ["Fat Boy Slim", 84, "Baldy to the Max", 93], ["Spiderman", 89, "Rage Owns", 55], ["Foot Wedge", 92, "Blind Squirrel", 86], ["Here's My #, So Call Me Lindy", 98, "Fightless Carp", 68], ["Totally Rad", 77, "The Replacements", 69], ["fantALsy", 101, "Gee Oh Pee", 95] ],
+        [ ["Fat Boy Slim", 66, "Here's My #, So Call Me Lindy", 96], ["Spiderman", 79, "Foot Wedge", 71], ["Totally Rad", 78, "Fightless Carp", 107], ["fantALsy", 71, "Blind Squirrel", 65], ["Baldy to the Max", 64, "Gee Oh Pee", 50], ["Rage Owns", 52, "The Replacements", 60] ],
+        [ ["Fat Boy Slim", 62, "fantALsy", 85], ["Spiderman", 77, "Totally Rad", 106], ["Foot Wedge", 74, "Rage Owns", 49], ["Here's My #, So Call Me Lindy", 112, "Baldy to the Max", 104], ["Blind Squirrel", 104, "Gee Oh Pee", 35], ["Fightless Carp", 83, "The Replacements", 59] ],
+        [ ["Fat Boy Slim", 94, "Fightless Carp", 74], ["Spiderman", 61, "Blind Squirrel", 109], ["Foot Wedge", 107, "Gee Oh Pee", 85], ["Here's My #, So Call Me Lindy", 83, "The Replacements", 81], ["Totally Rad", 86, "Rage Owns", 57], ["fantALsy", 83, "Baldy to the Max", 101] ],
+        [ ["Fat Boy Slim", 66, "Spiderman", 119], ["Foot Wedge", 87, "Here's My #, So Call Me Lindy", 83], ["Totally Rad", 101, "fantALsy", 111], ["Blind Squirrel", 81, "Fightless Carp", 74], ["Baldy to the Max", 106, "Rage Owns", 61], ["The Replacements", 101, "Gee Oh Pee", 80] ],
+        [ ["Fat Boy Slim", 88, "Foot Wedge", 55], ["Spiderman", 91, "Here's My #, So Call Me Lindy", 104], ["Totally Rad", 78, "Blind Squirrel", 100], ["fantALsy", 134, "Fightless Carp", 110], ["Baldy to the Max", 113, "The Replacements", 72], ["Rage Owns", 29, "Gee Oh Pee", 81] ],
+        [ ["Fat Boy Slim", 59, "Here's My #, So Call Me Lindy", 85], ["Spiderman", 59, "Foot Wedge", 53], ["Totally Rad", 43, "Fightless Carp", 67], ["fantALsy", 89, "Blind Squirrel", 83], ["Baldy to the Max", 109, "Gee Oh Pee", 66], ["Rage Owns", 90, "The Replacements", 83] ]
+      ],
+      "2022": [
+        [ ["Fat Boy Slim", 81, "Totally Rad", 90], ["Spiderman", 84, "fantALsy", 43], ["Foot Wedge", 98, "Baldy to the Max", 76], ["Here's My #, So Call Me Lindy", 80, "Rage Owns", 117], ["Blind Squirrel", 90, "The Replacements", 74], ["Fightless Carp", 109, "Gee Oh Pee", 85] ],
+        [ ["Fat Boy Slim", 68, "Blind Squirrel", 83], ["Spiderman", 68, "Fightless Carp", 73], ["Foot Wedge", 76, "The Replacements", 77], ["Here's My #, So Call Me Lindy", 89, "Gee Oh Pee", 62], ["Totally Rad", 130, "Baldy to the Max", 134], ["fantALsy", 92, "Rage Owns", 82] ],
+        [ ["Fat Boy Slim", 87, "Spiderman", 83], ["Foot Wedge", 94, "Here's My #, So Call Me Lindy", 74], ["Totally Rad", 61, "fantALsy", 69], ["Blind Squirrel", 63, "Fightless Carp", 91], ["Baldy to the Max", 95, "Rage Owns", 68], ["The Replacements", 87, "Gee Oh Pee", 74] ],
+        [ ["Fat Boy Slim", 93, "The Replacements", 95], ["Spiderman", 101, "Gee Oh Pee", 57], ["Foot Wedge", 56, "Totally Rad", 85], ["Here's My #, So Call Me Lindy", 103, "fantALsy", 80], ["Blind Squirrel", 117, "Baldy to the Max", 66], ["Fightless Carp", 72, "Rage Owns", 80] ],
+        [ ["Fat Boy Slim", 83, "Rage Owns", 60], ["Spiderman", 120, "Baldy to the Max", 98], ["Foot Wedge", 63, "Fightless Carp", 108], ["Here's My #, So Call Me Lindy", 108, "Blind Squirrel", 83], ["Totally Rad", 68, "Gee Oh Pee", 51], ["fantALsy", 66, "The Replacements", 101] ],
+        [ ["Fat Boy Slim", 66, "Foot Wedge", 93], ["Spiderman", 82, "Here's My #, So Call Me Lindy", 63], ["Totally Rad", 109, "Blind Squirrel", 58], ["fantALsy", 71, "Fightless Carp", 91], ["Baldy to the Max", 83, "The Replacements", 72], ["Rage Owns", 60, "Gee Oh Pee", 78] ],
+        [ ["Fat Boy Slim", 75, "Gee Oh Pee", 63], ["Spiderman", 77, "The Replacements", 51], ["Foot Wedge", 76, "fantALsy", 84], ["Here's My #, So Call Me Lindy", 72, "Totally Rad", 92], ["Blind Squirrel", 67, "Rage Owns", 83], ["Fightless Carp", 68, "Baldy to the Max", 76] ],
+        [ ["Fat Boy Slim", 99, "Baldy to the Max", 88], ["Spiderman", 110, "Rage Owns", 91], ["Foot Wedge", 100, "Blind Squirrel", 78], ["Here's My #, So Call Me Lindy", 76, "Fightless Carp", 42], ["Totally Rad", 95, "The Replacements", 112], ["fantALsy", 96, "Gee Oh Pee", 115] ],
+        [ ["Fat Boy Slim", 125, "Here's My #, So Call Me Lindy", 85], ["Spiderman", 84, "Foot Wedge", 78], ["Totally Rad", 87, "Fightless Carp", 109], ["fantALsy", 71, "Blind Squirrel", 67], ["Baldy to the Max", 83, "Gee Oh Pee", 95], ["Rage Owns", 79, "The Replacements", 54] ],
+        [ ["Fat Boy Slim", 84, "fantALsy", 56], ["Spiderman", 91, "Totally Rad", 70], ["Foot Wedge", 100, "Rage Owns", 85], ["Here's My #, So Call Me Lindy", 51, "Baldy to the Max", 87], ["Blind Squirrel", 94, "Gee Oh Pee", 79], ["Fightless Carp", 89, "The Replacements", 81] ],
+        [ ["Fat Boy Slim", 68, "Fightless Carp", 80], ["Spiderman", 109, "Blind Squirrel", 96], ["Foot Wedge", 69, "Gee Oh Pee", 58], ["Here's My #, So Call Me Lindy", 88, "The Replacements", 83], ["Totally Rad", 46, "Rage Owns", 100], ["fantALsy", 127, "Baldy to the Max", 73] ],
+        [ ["Fat Boy Slim", 81, "Spiderman", 96], ["Foot Wedge", 94, "Here's My #, So Call Me Lindy", 81], ["Totally Rad", 92, "fantALsy", 98], ["Blind Squirrel", 110, "Fightless Carp", 51], ["Baldy to the Max", 114, "Rage Owns", 76], ["The Replacements", 84, "Gee Oh Pee", 49] ],
+        [ ["Fat Boy Slim", 71, "Foot Wedge", 90], ["Spiderman", 73, "Here's My #, So Call Me Lindy", 77], ["Totally Rad", 96, "Blind Squirrel", 82], ["fantALsy", 66, "Fightless Carp", 86], ["Baldy to the Max", 107, "The Replacements", 81], ["Rage Owns", 73, "Gee Oh Pee", 56] ],
+        [ ["Fat Boy Slim", 92, "Here's My #, So Call Me Lindy", 76], ["Spiderman", 71, "Foot Wedge", 76], ["Totally Rad", 121, "Fightless Carp", 83], ["fantALsy", 59, "Blind Squirrel", 95], ["Baldy to the Max", 133, "Gee Oh Pee", 36], ["Rage Owns", 104, "The Replacements", 72] ]
+      ],
+      "2021": [
+        [ ["Fat Boy Slim", 84, "Totally Rad", 88], ["Spiderman", 91, "fantALsy", 95], ["Foot Wedge", 78, "Baldy to the Max", 99], ["Here's My #, So Call Me Lindy", 99, "Rage Owns", 91], ["Blind Squirrel", 91, "The Replacements", 106], ["Fightless Carp", 69, "Gee Oh Pee", 93] ],
+        [ ["Fat Boy Slim", 66, "Blind Squirrel", 170], ["Spiderman", 76, "Fightless Carp", 93], ["Foot Wedge", 65, "The Replacements", 69], ["Here's My #, So Call Me Lindy", 108, "Gee Oh Pee", 94], ["Totally Rad", 82, "Baldy to the Max", 118], ["fantALsy", 90, "Rage Owns", 97] ],
+        [ ["Fat Boy Slim", 85, "Spiderman", 88], ["Foot Wedge", 80, "Here's My #, So Call Me Lindy", 98], ["Totally Rad", 78, "fantALsy", 101], ["Blind Squirrel", 94, "Fightless Carp", 92], ["Baldy to the Max", 111, "Rage Owns", 63], ["The Replacements", 71, "Gee Oh Pee", 66] ],
+        [ ["Fat Boy Slim", 125, "The Replacements", 111], ["Spiderman", 70, "Gee Oh Pee", 67], ["Foot Wedge", 100, "Totally Rad", 57], ["Here's My #, So Call Me Lindy", 66, "fantALsy", 70], ["Blind Squirrel", 92, "Baldy to the Max", 66], ["Fightless Carp", 82, "Rage Owns", 70] ],
+        [ ["Fat Boy Slim", 102, "Rage Owns", 130], ["Spiderman", 92, "Baldy to the Max", 67], ["Foot Wedge", 76, "Fightless Carp", 133], ["Here's My #, So Call Me Lindy", 128, "Blind Squirrel", 92], ["Totally Rad", 101, "Gee Oh Pee", 90], ["fantALsy", 95, "The Replacements", 77] ],
+        [ ["Fat Boy Slim", 78, "Foot Wedge", 89], ["Spiderman", 126, "Here's My #, So Call Me Lindy", 95], ["Totally Rad", 81, "Blind Squirrel", 101], ["fantALsy", 101, "Fightless Carp", 80], ["Baldy to the Max", 65, "The Replacements", 86], ["Rage Owns", 106, "Gee Oh Pee", 54] ],
+        [ ["Fat Boy Slim", 101, "Gee Oh Pee", 56], ["Spiderman", 62, "The Replacements", 62], ["Foot Wedge", 93, "fantALsy", 82], ["Here's My #, So Call Me Lindy", 110, "Totally Rad", 104], ["Blind Squirrel", 66, "Rage Owns", 113], ["Fightless Carp", 85, "Baldy to the Max", 50] ],
+        [ ["Fat Boy Slim", 94, "Baldy to the Max", 73], ["Spiderman", 101, "Rage Owns", 76], ["Foot Wedge", 82, "Blind Squirrel", 43], ["Here's My #, So Call Me Lindy", 117, "Fightless Carp", 103], ["Totally Rad", 80, "The Replacements", 79], ["fantALsy", 79, "Gee Oh Pee", 85] ],
+        [ ["Fat Boy Slim", 69, "Here's My #, So Call Me Lindy", 49], ["Spiderman", 71, "Foot Wedge", 93], ["Totally Rad", 69, "Fightless Carp", 82], ["fantALsy", 63, "Blind Squirrel", 64], ["Baldy to the Max", 98, "Gee Oh Pee", 57], ["Rage Owns", 82, "The Replacements", 46] ],
+        [ ["Fat Boy Slim", 75, "fantALsy", 58], ["Spiderman", 100, "Totally Rad", 74], ["Foot Wedge", 54, "Rage Owns", 68], ["Here's My #, So Call Me Lindy", 61, "Baldy to the Max", 70], ["Blind Squirrel", 74, "Gee Oh Pee", 73], ["Fightless Carp", 99, "The Replacements", 106] ],
+        [ ["Fat Boy Slim", 73, "Fightless Carp", 73], ["Spiderman", 76, "Blind Squirrel", 61], ["Foot Wedge", 98, "Gee Oh Pee", 95], ["Here's My #, So Call Me Lindy", 93, "The Replacements", 58], ["Totally Rad", 87, "Rage Owns", 108], ["fantALsy", 82, "Baldy to the Max", 121] ],
+        [ ["Fat Boy Slim", 70, "Spiderman", 136], ["Foot Wedge", 85, "Here's My #, So Call Me Lindy", 54], ["Totally Rad", 75, "fantALsy", 93], ["Blind Squirrel", 50, "Fightless Carp", 75], ["Baldy to the Max", 74, "Rage Owns", 116], ["The Replacements", 61, "Gee Oh Pee", 52] ],
+        [ ["Fat Boy Slim", 88, "Foot Wedge", 100], ["Spiderman", 74, "Here's My #, So Call Me Lindy", 86], ["Totally Rad", 95, "Blind Squirrel", 67], ["fantALsy", 100, "Fightless Carp", 96], ["Baldy to the Max", 117, "The Replacements", 57], ["Rage Owns", 89, "Gee Oh Pee", 66] ],
+        [ ["Fat Boy Slim", 78, "Here's My #, So Call Me Lindy", 90], ["Spiderman", 97, "Foot Wedge", 107], ["Totally Rad", 75, "Fightless Carp", 72], ["fantALsy", 106, "Blind Squirrel", 70], ["Baldy to the Max", 109, "Gee Oh Pee", 73], ["Rage Owns", 87, "The Replacements", 70] ]
+      ],
+      "2020": [
+        [ ["Here's My #, So Call Me Lindy", 79, "Foot Wedge", 77], ["Blind Squirrel", 98, "Fightless Carp", 101], ["The Replacements", 98, "Rage Owns", 118], ["fantALsy", 81, "Totally Rad", 71], ["Gee Oh Pee", 119, "Baldy to the Max", 103], ["Fat Boy Slim", 68, "Spiderman", 84] ],
+        [ ["Foot Wedge", 109, "Spiderman", 106], ["Fightless Carp", 77, "Totally Rad", 105], ["Baldy to the Max", 86, "Rage Owns", 92], ["Blind Squirrel", 73, "fantALsy", 96], ["Gee Oh Pee", 67, "The Replacements", 76], ["Here's My #, So Call Me Lindy", 137, "Fat Boy Slim", 90] ],
+        [ ["Fat Boy Slim", 117, "Foot Wedge", 87], ["fantALsy", 55, "Fightless Carp", 110], ["The Replacements", 91, "Baldy to the Max", 131], ["Totally Rad", 130, "Blind Squirrel", 61], ["Rage Owns", 72, "Gee Oh Pee", 52], ["Spiderman", 107, "Here's My #, So Call Me Lindy", 128] ],
+        [ ["Foot Wedge", 100, "Fightless Carp", 108], ["Baldy to the Max", 64, "Blind Squirrel", 103], ["Rage Owns", 62, "fantALsy", 70], ["Spiderman", 125, "Totally Rad", 67], ["Fat Boy Slim", 96, "The Replacements", 59], ["Here's My #, So Call Me Lindy", 95, "Gee Oh Pee", 101] ],
+        [ ["Fightless Carp", 87, "Here's My #, So Call Me Lindy", 97], ["Foot Wedge", 88, "Baldy to the Max", 88], ["Spiderman", 102, "Rage Owns", 83], ["Totally Rad", 74, "Fat Boy Slim", 96], ["The Replacements", 90, "fantALsy", 72], ["Gee Oh Pee", 58, "Blind Squirrel", 91] ],
+        [ ["Fightless Carp", 58, "Gee Oh Pee", 42], ["Baldy to the Max", 113, "Here's My #, So Call Me Lindy", 65], ["Rage Owns", 62, "Fat Boy Slim", 85], ["Totally Rad", 76, "The Replacements", 106], ["fantALsy", 88, "Spiderman", 72], ["Blind Squirrel", 77, "Foot Wedge", 95] ],
+        [ ["Blind Squirrel", 115, "Here's My #, So Call Me Lindy", 106], ["Fightless Carp", 102, "Baldy to the Max", 99], ["Totally Rad", 110, "Rage Owns", 83], ["fantALsy", 63, "Fat Boy Slim", 91], ["The Replacements", 95, "Spiderman", 56], ["Gee Oh Pee", 78, "Foot Wedge", 73] ],
+        [ ["Spiderman", 69, "Gee Oh Pee", 48], ["Foot Wedge", 70, "Totally Rad", 54], ["Rage Owns", 86, "Blind Squirrel", 79], ["Here's My #, So Call Me Lindy", 79, "fantALsy", 76], ["The Replacements", 61, "Fightless Carp", 126], ["Fat Boy Slim", 110, "Baldy to the Max", 84] ],
+        [ ["Spiderman", 75, "Fightless Carp", 112], ["Totally Rad", 56, "Gee Oh Pee", 71], ["Rage Owns", 80, "Here's My #, So Call Me Lindy", 80], ["Baldy to the Max", 103, "fantALsy", 76], ["Foot Wedge", 98, "The Replacements", 68], ["Fat Boy Slim", 105, "Blind Squirrel", 94] ],
+        [ ["Baldy to the Max", 107, "Spiderman", 30], ["Here's My #, So Call Me Lindy", 124, "Totally Rad", 64], ["Fightless Carp", 101, "Rage Owns", 79], ["fantALsy", 93, "Foot Wedge", 74], ["Blind Squirrel", 65, "The Replacements", 52], ["Gee Oh Pee", 58, "Fat Boy Slim", 64] ],
+        [ ["Blind Squirrel", 106, "Spiderman", 91], ["Gee Oh Pee", 67, "fantALsy", 75], ["Foot Wedge", 72, "Rage Owns", 77], ["Baldy to the Max", 86, "Totally Rad", 55], ["Here's My #, So Call Me Lindy", 95, "The Replacements", 97], ["Fightless Carp", 110, "Fat Boy Slim", 70] ],
+        [ ["Foot Wedge", 76, "Here's My #, So Call Me Lindy", 85], ["Fightless Carp", 128, "Blind Squirrel", 78], ["Rage Owns", 63, "The Replacements", 91], ["Totally Rad", 38, "fantALsy", 89], ["Baldy to the Max", 116, "Gee Oh Pee", 62], ["Spiderman", 84, "Fat Boy Slim", 80] ],
+        [ ["Spiderman", 81, "Foot Wedge", 61], ["Totally Rad", 95, "Fightless Carp", 76], ["Rage Owns", 60, "Baldy to the Max", 90], ["fantALsy", 93, "Blind Squirrel", 57], ["The Replacements", 108, "Gee Oh Pee", 53], ["Fat Boy Slim", 67, "Here's My #, So Call Me Lindy", 115] ]
+      ],
+      "2019": [
+        [ ["Fat Boy Slim", 65, "Blind Squirrel", 119], ["Spiderman", 95, "Fightless Carp", 97], ["Foot Wedge", 105, "Baldy to the Max", 74], ["Here's My #, So Call Me Lindy", 119, "The Replacements", 67], ["Totally Rad", 52, "Gee Oh Pee", 56], ["fantALsy", 84, "Rage Owns", 87] ],
+        [ ["Fat Boy Slim", 87, "Totally Rad", 76], ["Spiderman", 64, "fantALsy", 96], ["Foot Wedge", 102, "Gee Oh Pee", 61], ["Here's My #, So Call Me Lindy", 95, "Rage Owns", 118], ["Blind Squirrel", 93, "Baldy to the Max", 68], ["Fightless Carp", 83, "The Replacements", 75] ],
+        [ ["Fat Boy Slim", 68, "Spiderman", 90], ["Foot Wedge", 107, "Here's My #, So Call Me Lindy", 115], ["Blind Squirrel", 98, "Fightless Carp", 99], ["Totally Rad", 87, "fantALsy", 94], ["Baldy to the Max", 91, "The Replacements", 105], ["Gee Oh Pee", 54, "Rage Owns", 81] ],
+        [ ["Fat Boy Slim", 97, "Gee Oh Pee", 106], ["Spiderman", 78, "Rage Owns", 70], ["Foot Wedge", 74, "Blind Squirrel", 87], ["Here's My #, So Call Me Lindy", 97, "Fightless Carp", 87], ["Totally Rad", 89, "Baldy to the Max", 106], ["fantALsy", 51, "The Replacements", 65] ],
+        [ ["Fat Boy Slim", 91, "The Replacements", 80], ["Spiderman", 133, "Baldy to the Max", 78], ["Foot Wedge", 63, "fantALsy", 97], ["Here's My #, So Call Me Lindy", 129, "Totally Rad", 63], ["Blind Squirrel", 117, "Rage Owns", 86], ["Fightless Carp", 84, "Gee Oh Pee", 100] ],
+        [ ["Fat Boy Slim", 94, "Foot Wedge", 109], ["Spiderman", 60, "Here's My #, So Call Me Lindy", 111], ["Blind Squirrel", 88, "Totally Rad", 102], ["Fightless Carp", 78, "fantALsy", 73], ["Baldy to the Max", 73, "Gee Oh Pee", 82], ["The Replacements", 108, "Rage Owns", 82] ],
+        [ ["Fat Boy Slim", 73, "Rage Owns", 64], ["Spiderman", 79, "Gee Oh Pee", 100], ["Foot Wedge", 114, "Fightless Carp", 93], ["Here's My #, So Call Me Lindy", 78, "Blind Squirrel", 67], ["Totally Rad", 50, "The Replacements", 90], ["fantALsy", 43, "Baldy to the Max", 58] ],
+        [ ["Fat Boy Slim", 86, "Baldy to the Max", 60], ["Spiderman", 110, "The Replacements", 124], ["Foot Wedge", 105, "Totally Rad", 72], ["Here's My #, So Call Me Lindy", 95, "fantALsy", 77], ["Blind Squirrel", 62, "Gee Oh Pee", 79], ["Fightless Carp", 104, "Rage Owns", 84] ],
+        [ ["Fat Boy Slim", 83, "Here's My #, So Call Me Lindy", 91], ["Spiderman", 104, "Foot Wedge", 50], ["Blind Squirrel", 135, "fantALsy", 43], ["Fightless Carp", 103, "Totally Rad", 63], ["Baldy to the Max", 88, "Rage Owns", 66], ["The Replacements", 104, "Gee Oh Pee", 72] ],
+        [ ["Fat Boy Slim", 99, "Fightless Carp", 98], ["Spiderman", 103, "Blind Squirrel", 104], ["Foot Wedge", 52, "The Replacements", 91], ["Here's My #, So Call Me Lindy", 98, "Baldy to the Max", 82], ["Totally Rad", 92, "Rage Owns", 51], ["fantALsy", 77, "Gee Oh Pee", 45] ],
+        [ ["Fat Boy Slim", 87, "Spiderman", 104], ["Foot Wedge", 90, "Here's My #, So Call Me Lindy", 87], ["Blind Squirrel", 86, "Fightless Carp", 86], ["Totally Rad", 95, "fantALsy", 86], ["Baldy to the Max", 77, "The Replacements", 49], ["Gee Oh Pee", 63, "Rage Owns", 48] ],
+        [ ["Fat Boy Slim", 83, "Foot Wedge", 65], ["Spiderman", 78, "Here's My #, So Call Me Lindy", 78], ["Blind Squirrel", 140, "Totally Rad", 78], ["Fightless Carp", 42, "fantALsy", 57], ["Baldy to the Max", 100, "Gee Oh Pee", 105], ["The Replacements", 72, "Rage Owns", 57] ],
+        [ ["Fat Boy Slim", 93, "Here's My #, So Call Me Lindy", 91], ["Spiderman", 73, "Foot Wedge", 59], ["Blind Squirrel", 80, "fantALsy", 50], ["Fightless Carp", 101, "Totally Rad", 91], ["Baldy to the Max", 64, "Rage Owns", 91], ["The Replacements", 110, "Gee Oh Pee", 90] ]
+      ],
+      "2018": [
+        [ ["Fat Boy Slim", 91, "Blind Squirrel", 82], ["Foot Wedge", 107, "Totally Rad", 99], ["Spiderman", 68, "Baldy to the Max", 96], ["Here's My #, So Call Me Lindy", 96, "Gee Oh Pee", 61], ["fantALsy", 89, "The Replacements", 60], ["Fightless Carp", 112, "Rage Owns", 103] ],
+        [ ["The Replacements", 108, "Rage Owns", 92], ["Baldy to the Max", 59, "Gee Oh Pee", 66], ["fantALsy", 92, "Fightless Carp", 92], ["Blind Squirrel", 83, "Totally Rad", 99], ["Spiderman", 79, "Here's My #, So Call Me Lindy", 82], ["Fat Boy Slim", 77, "Foot Wedge", 111] ],
+        [ ["Here's My #, So Call Me Lindy", 79, "Fat Boy Slim", 85], ["Baldy to the Max", 81, "The Replacements", 112], ["Totally Rad", 94, "Blind Squirrel", 101], ["Rage Owns", 105, "Gee Oh Pee", 76], ["Fightless Carp", 79, "fantALsy", 100], ["Spiderman", 43, "Foot Wedge", 69] ],
+        [ ["Fat Boy Slim", 94, "The Replacements", 99], ["Blind Squirrel", 77, "Gee Oh Pee", 74], ["Fightless Carp", 94, "Baldy to the Max", 70], ["Spiderman", 101, "Rage Owns", 89], ["Here's My #, So Call Me Lindy", 90, "Totally Rad", 78], ["Foot Wedge", 139, "fantALsy", 98] ],
+        [ ["The Replacements", 102, "Foot Wedge", 94], ["Fat Boy Slim", 96, "Blind Squirrel", 76], ["Spiderman", 82, "Fightless Carp", 148], ["Rage Owns", 78, "Here's My #, So Call Me Lindy", 69], ["Totally Rad", 96, "Baldy to the Max", 71], ["fantALsy", 104, "Gee Oh Pee", 78] ],
+        [ ["The Replacements", 73, "fantALsy", 113], ["Blind Squirrel", 70, "Foot Wedge", 107], ["Fightless Carp", 136, "Here's My #, So Call Me Lindy", 71], ["Rage Owns", 100, "Totally Rad", 79], ["Baldy to the Max", 110, "Spiderman", 82], ["Gee Oh Pee", 57, "Fat Boy Slim", 134] ],
+        [ ["Gee Oh Pee", 47, "Foot Wedge", 73], ["The Replacements", 62, "Blind Squirrel", 74], ["Rage Owns", 96, "Fightless Carp", 110], ["Baldy to the Max", 85, "Here's My #, So Call Me Lindy", 67], ["Totally Rad", 61, "Spiderman", 79], ["fantALsy", 94, "Fat Boy Slim", 81] ],
+        [ ["Spiderman", 81, "fantALsy", 85], ["Fat Boy Slim", 120, "Rage Owns", 99], ["Fightless Carp", 114, "Gee Oh Pee", 101], ["Foot Wedge", 100, "Baldy to the Max", 112], ["Totally Rad", 78, "The Replacements", 72], ["Here's My #, So Call Me Lindy", 93, "Blind Squirrel", 75] ],
+        [ ["Spiderman", 68, "The Replacements", 103], ["Rage Owns", 69, "fantALsy", 73], ["Fightless Carp", 103, "Foot Wedge", 87], ["Blind Squirrel", 124, "Baldy to the Max", 63], ["Fat Boy Slim", 84, "Totally Rad", 91], ["Here's My #, So Call Me Lindy", 76, "Gee Oh Pee", 80] ],
+        [ ["Blind Squirrel", 118, "Spiderman", 88], ["Foot Wedge", 96, "Rage Owns", 101], ["The Replacements", 110, "Fightless Carp", 104], ["Baldy to the Max", 78, "Fat Boy Slim", 100], ["Gee Oh Pee", 64, "Totally Rad", 70], ["fantALsy", 88, "Here's My #, So Call Me Lindy", 92] ],
+        [ ["Gee Oh Pee", 91, "Spiderman", 111], ["fantALsy", 134, "Baldy to the Max", 68], ["Fat Boy Slim", 91, "Fightless Carp", 116], ["Blind Squirrel", 93, "Rage Owns", 75], ["Foot Wedge", 106, "Totally Rad", 79], ["The Replacements", 117, "Here's My #, So Call Me Lindy", 60] ],
+        [ ["Fat Boy Slim", 87, "Foot Wedge", 80], ["The Replacements", 106, "Gee Oh Pee", 63], ["Fightless Carp", 96, "Totally Rad", 60], ["Rage Owns", 83, "Baldy to the Max", 71], ["Blind Squirrel", 129, "fantALsy", 109], ["Spiderman", 69, "Here's My #, So Call Me Lindy", 118] ],
+        [ ["Spiderman", 78, "Fat Boy Slim", 109], ["Rage Owns", 72, "The Replacements", 58], ["Fightless Carp", 109, "Blind Squirrel", 64], ["Baldy to the Max", 57, "Gee Oh Pee", 90], ["Totally Rad", 52, "fantALsy", 94], ["Here's My #, So Call Me Lindy", 88, "Foot Wedge", 93] ]
+      ],
+      "2017": [
+        [ ["Fat Boy Slim", 57, "Blind Squirrel", 72], ["Foot Wedge", 79, "Totally Rad", 68], ["Spiderman", 93, "BaldyLocks", 69], ["Here's My #, So Call Me Lindy", 60, "Gee Oh Pee", 78], ["fantALsy", 76, "The Replacements", 49], ["Fightless Carp", 78, "Rage Owns", 57] ],
+        [ ["Rage Owns", 93, "BaldyLocks", 70], ["Foot Wedge", 105, "Spiderman", 64], ["Totally Rad", 71, "fantALsy", 61], ["Fat Boy Slim", 46, "Here's My #, So Call Me Lindy", 57], ["Fightless Carp", 66, "Blind Squirrel", 90], ["Gee Oh Pee", 85, "The Replacements", 63] ],
+        [ ["The Replacements", 55, "Rage Owns", 84], ["Here's My #, So Call Me Lindy", 92, "Foot Wedge", 94], ["Blind Squirrel", 91, "Totally Rad", 77], ["Spiderman", 102, "Fat Boy Slim", 80], ["fantALsy", 122, "Fightless Carp", 59], ["BaldyLocks", 69, "Gee Oh Pee", 75] ],
+        [ ["Rage Owns", 91, "Foot Wedge", 71], ["Totally Rad", 76, "Fat Boy Slim", 86], ["fantALsy", 86, "Here's My #, So Call Me Lindy", 113], ["BaldyLocks", 72, "Spiderman", 100], ["The Replacements", 47, "Blind Squirrel", 68], ["Gee Oh Pee", 81, "Fightless Carp", 85] ],
+        [ ["Foot Wedge", 59, "Gee Oh Pee", 98], ["Rage Owns", 67, "Totally Rad", 67], ["BaldyLocks", 98, "fantALsy", 97], ["Spiderman", 81, "The Replacements", 71], ["Blind Squirrel", 98, "Here's My #, So Call Me Lindy", 76], ["Fightless Carp", 52, "Fat Boy Slim", 69] ],
+        [ ["Foot Wedge", 101, "Fightless Carp", 82], ["Totally Rad", 39, "Gee Oh Pee", 96], ["fantALsy", 78, "The Replacements", 90], ["Spiderman", 50, "Blind Squirrel", 83], ["Here's My #, So Call Me Lindy", 111, "BaldyLocks", 81], ["Fat Boy Slim", 45, "Rage Owns", 75] ],
+        [ ["Fat Boy Slim", 105, "Gee Oh Pee", 57], ["Foot Wedge", 82, "Totally Rad", 80], ["Spiderman", 102, "fantALsy", 59], ["Here's My #, So Call Me Lindy", 111, "The Replacements", 59], ["Blind Squirrel", 66, "BaldyLocks", 92], ["Fightless Carp", 86, "Rage Owns", 72] ],
+        [ ["BaldyLocks", 91, "Fightless Carp", 103], ["Rage Owns", 87, "Spiderman", 94], ["fantALsy", 75, "Fat Boy Slim", 67], ["Gee Oh Pee", 108, "Here's My #, So Call Me Lindy", 68], ["Blind Squirrel", 79, "Foot Wedge", 79], ["The Replacements", 60, "Totally Rad", 71] ],
+        [ ["BaldyLocks", 57, "Foot Wedge", 89], ["Spiderman", 75, "Fightless Carp", 75], ["fantALsy", 56, "Gee Oh Pee", 85], ["Totally Rad", 73, "Here's My #, So Call Me Lindy", 97], ["Rage Owns", 69, "Blind Squirrel", 113], ["The Replacements", 72, "Fat Boy Slim", 40] ],
+        [ ["Totally Rad", 84, "BaldyLocks", 56], ["Gee Oh Pee", 57, "Spiderman", 62], ["Foot Wedge", 93, "fantALsy", 84], ["Here's My #, So Call Me Lindy", 85, "Rage Owns", 76], ["Fat Boy Slim", 73, "Blind Squirrel", 77], ["Fightless Carp", 88, "The Replacements", 72] ],
+        [ ["Fat Boy Slim", 92, "BaldyLocks", 87], ["Fightless Carp", 136, "Here's My #, So Call Me Lindy", 66], ["Rage Owns", 111, "fantALsy", 81], ["Totally Rad", 80, "Spiderman", 75], ["Gee Oh Pee", 87, "Blind Squirrel", 79], ["Foot Wedge", 93, "The Replacements", 58] ],
+        [ ["Rage Owns", 117, "Gee Oh Pee", 58], ["Foot Wedge", 69, "Fat Boy Slim", 89], ["fantALsy", 51, "Blind Squirrel", 109], ["Spiderman", 76, "Here's My #, So Call Me Lindy", 90], ["Totally Rad", 97, "Fightless Carp", 100], ["BaldyLocks", 97, "The Replacements", 53] ],
+        [ ["BaldyLocks", 106, "Rage Owns", 86], ["Spiderman", 61, "Foot Wedge", 88], ["fantALsy", 92, "Totally Rad", 69], ["Here's My #, So Call Me Lindy", 114, "Fat Boy Slim", 82], ["Blind Squirrel", 72, "Fightless Carp", 94], ["The Replacements", 33, "Gee Oh Pee", 69] ]
+      ],
+      "2016": [
+        [ ["fantALsy", 80, "Spiderman", 67], ["BaldyLocks", 74, "Here's My #, So Call Me Lindy", 71], ["Fat Boy Slim", 99, "The Replacements", 100], ["Totally Rad", 100, "Rage Owns", 126], ["Gee Oh Pee", 78, "Blind Squirrel", 99], ["Foot Wedge", 99, "Fightless Carp", 74] ],
+        [ ["Foot Wedge", 117, "Spiderman", 127], ["Fat Boy Slim", 82, "Here's My #, So Call Me Lindy", 76], ["Gee Oh Pee", 73, "The Replacements", 68], ["Rage Owns", 80, "BaldyLocks", 115], ["Blind Squirrel", 64, "Totally Rad", 88], ["Fightless Carp", 57, "fantALsy", 90] ],
+        [ ["Totally Rad", 77, "Spiderman", 62], ["Gee Oh Pee", 100, "Here's My #, So Call Me Lindy", 90], ["Blind Squirrel", 111, "The Replacements", 99], ["Fat Boy Slim", 96, "Rage Owns", 69], ["Fightless Carp", 66, "BaldyLocks", 99], ["Foot Wedge", 83, "fantALsy", 102] ],
+        [ ["The Replacements", 97, "Foot Wedge", 94], ["fantALsy", 68, "Fat Boy Slim", 75], ["Spiderman", 126, "Gee Oh Pee", 94], ["Blind Squirrel", 78, "Rage Owns", 93], ["BaldyLocks", 59, "Totally Rad", 73], ["Here's My #, So Call Me Lindy", 54, "Fightless Carp", 68] ],
+        [ ["Here's My #, So Call Me Lindy", 76, "Spiderman", 54], ["Fat Boy Slim", 90, "Foot Wedge", 80], ["Rage Owns", 99, "Gee Oh Pee", 101], ["BaldyLocks", 104, "The Replacements", 98], ["Fightless Carp", 46, "Blind Squirrel", 97], ["fantALsy", 94, "Totally Rad", 89] ],
+        [ ["Rage Owns", 44, "Foot Wedge", 60], ["Totally Rad", 114, "Fat Boy Slim", 96], ["Fightless Carp", 95, "Gee Oh Pee", 93], ["Spiderman", 87, "The Replacements", 113], ["fantALsy", 76, "BaldyLocks", 61], ["Here's My #, So Call Me Lindy", 43, "Blind Squirrel", 82] ],
+        [ ["BaldyLocks", 74, "Foot Wedge", 91], ["Blind Squirrel", 100, "Fat Boy Slim", 70], ["Spiderman", 60, "Rage Owns", 69], ["Gee Oh Pee", 86, "Totally Rad", 108], ["The Replacements", 69, "Fightless Carp", 75], ["Here's My #, So Call Me Lindy", 97, "fantALsy", 77] ],
+        [ ["Foot Wedge", 41, "Here's My #, So Call Me Lindy", 97], ["Spiderman", 79, "Fat Boy Slim", 73], ["The Replacements", 74, "Rage Owns", 64], ["Gee Oh Pee", 82, "BaldyLocks", 52], ["Totally Rad", 110, "Fightless Carp", 92], ["Blind Squirrel", 109, "fantALsy", 83] ],
+        [ ["BaldyLocks", 95, "Spiderman", 76], ["Rage Owns", 78, "Here's My #, So Call Me Lindy", 118], ["Fightless Carp", 94, "Fat Boy Slim", 64], ["fantALsy", 63, "Gee Oh Pee", 94], ["Totally Rad", 84, "The Replacements", 67], ["Foot Wedge", 55, "Blind Squirrel", 82] ],
+        [ ["Gee Oh Pee", 92, "Foot Wedge", 74], ["Fat Boy Slim", 103, "BaldyLocks", 53], ["Spiderman", 90, "Blind Squirrel", 102], ["Here's My #, So Call Me Lindy", 59, "Totally Rad", 123], ["Rage Owns", 110, "Fightless Carp", 71], ["The Replacements", 103, "fantALsy", 104] ],
+        [ ["Spiderman", 64, "Foot Wedge", 64], ["Here's My #, So Call Me Lindy", 81, "Fat Boy Slim", 100], ["The Replacements", 84, "Gee Oh Pee", 70], ["BaldyLocks", 69, "Rage Owns", 67], ["Totally Rad", 68, "Blind Squirrel", 70], ["fantALsy", 84, "Fightless Carp", 103] ],
+        [ ["Spiderman", 89, "Here's My #, So Call Me Lindy", 76], ["Foot Wedge", 84, "Fat Boy Slim", 75], ["Gee Oh Pee", 94, "Rage Owns", 74], ["The Replacements", 108, "BaldyLocks", 85], ["Blind Squirrel", 89, "Fightless Carp", 78], ["Totally Rad", 76, "fantALsy", 91] ],
+        [ ["Fat Boy Slim", 102, "Spiderman", 84], ["Here's My #, So Call Me Lindy", 94, "Foot Wedge", 73], ["BaldyLocks", 71, "Gee Oh Pee", 87], ["Rage Owns", 67, "The Replacements", 87], ["fantALsy", 76, "Blind Squirrel", 71], ["Fightless Carp", 51, "Totally Rad", 104] ]
+      ]
+    };
+
+    // Build PF, PA, and Plus/Minus arrays for every season
+    const SEASON_DATA = {};
+    Object.entries(SEASON_MATCHUPS).forEach(([year, matchups]) => {
+      const PF = [];
+      const PA = [];
+      const PM = [];
+      const runningPF = {};
+      const runningPA = {};
+
+      matchups.forEach(weekGames => {
+        weekGames.forEach(([teamA, scoreA, teamB, scoreB]) => {
+          runningPF[teamA] = (runningPF[teamA] || 0) + scoreA;
+          runningPA[teamA] = (runningPA[teamA] || 0) + scoreB;
+          runningPF[teamB] = (runningPF[teamB] || 0) + scoreB;
+          runningPA[teamB] = (runningPA[teamB] || 0) + scoreA;
+        });
+        const pmSnapshot = {};
+        Object.keys(runningPF).forEach(team => {
+          pmSnapshot[team] = runningPF[team] - runningPA[team];
+        });
+        PF.push({ ...runningPF });
+        PA.push({ ...runningPA });
+        PM.push(pmSnapshot);
+      });
+
+      SEASON_DATA[year] = { PF, PA, PM };
+    });
+
+    const TEAM_COLORS = {
+      "Spiderman": "#ef4444",
+      "Green Goo": "#22c55e",
+      "Gee Oh Pee": "#22c55e",
+      "Down In Flames": "#f97316",
+      "Foot Wedge": "#f97316",
+      "Fightless Carp": "#06b6d4",
+      "One & Done": "#8b5cf6",
+      "Here's My #, So Call Me Lindy": "#8b5cf6",
+      "Fat Boy Slim": "#3b82f6",
+      "Rage Owns": "#ec4899",
+      "The Replacements": "#14b8a6",
+      "Blind Squirrel": "#eab308",
+      "BaldyLocks": "#a855f7",
+      "Baldy to the Billups": "#a855f7",
+      "Baldy to the Nix": "#a855f7",
+      "Baldy to the Max": "#a855f7",
+      "Almost Gone": "#64748b",
+      "Totally Rad": "#64748b",
+      "fantALsy": "#6366f1"
+    };
+
+    const WEEK_DURATION_MS = 4000;    // 4 seconds per week for PF & PA
+    const PM_WEEK_DURATION_MS = 3000; // 3 seconds per week for Plus/Minus
+    const mobileQuery = window.matchMedia("(max-width: 640px)");
+
+    const chartEl = document.getElementById("chart");
+    const chartTitleEl = document.getElementById("chartTitle");
+    const weekLabelEl = document.getElementById("weekLabel");
+    const yearSelectEl = document.getElementById("yearSelect");
+    const weekNavEl = document.getElementById("weekNav");
+    const prevWeekBtn = document.getElementById("prevWeekBtn");
+    const nextWeekBtn = document.getElementById("nextWeekBtn");
+    const toggleBtn = document.getElementById("toggleBtn");
+    const restartBtn = document.getElementById("restartBtn");
+    const pfBtn = document.getElementById("pfBtn");
+    const paBtn = document.getElementById("paBtn");
+    const pmBtn = document.getElementById("pmBtn");
+
+    let activeYear = "2026";
+    let activeMode = "PF"; // "PF", "PA", or "PM"
+    let activeData = SEASON_DATA[activeYear].PF;
+    let week1Order = [];
+    let currentWeek = 0;
+    let weekElapsedMs = 0;
+    let isPaused = false;
+    let isComplete = false;
+    let lastTimestamp = null;
+
+    let state = {};
+
+    function getRowHeight() {
+      return mobileQuery.matches ? 34 : 46;
+    }
+
+    function updateChartHeight() {
+      const count = week1Order.length || 12;
+      chartEl.style.height = `${count * getRowHeight()}px`;
+    }
+
+    function toRoman(num) {
+      const map = [
+        [50, "L"], [40, "XL"], [10, "X"], [9, "IX"],
+        [5, "V"], [4, "IV"], [1, "I"]
+      ];
+      let n = num;
+      let out = "";
+      for (const [val, sym] of map) {
+        while (n >= val) {
+          out += sym;
+          n -= val;
+        }
+      }
+      return out;
+    }
+
+    function getActiveWeekDuration() {
+      return activeMode === "PM" ? PM_WEEK_DURATION_MS : WEEK_DURATION_MS;
+    }
+
+    function updateTitle() {
+      const roman = toRoman(Number(activeYear) - 1995);
+      const metric = activeMode === "PF"
+        ? "Most Points Scored"
+        : activeMode === "PA"
+          ? "Fewest Points Against"
+          : "Plus/Minus";
+      const titleText = `Minneapolis ${roman} — ${activeYear} ${metric}`;
+      chartTitleEl.textContent = titleText;
+      document.title = titleText;
+    }
+
+    function getWeek1Order(data, mode) {
+      return Object.keys(data[0]).sort((a, b) => {
+        const diff = mode === "PA"
+          ? data[0][a] - data[0][b]   // Fewest PA at top
+          : data[0][b] - data[0][a];  // Most PF or highest Plus/Minus at top
+        return diff !== 0 ? diff : a.localeCompare(b);
+      });
+    }
+
+    function updateWeekNav() {
+      const showNav = isPaused || isComplete;
+      weekNavEl.classList.toggle("visible", showNav);
+      prevWeekBtn.disabled = currentWeek <= 0;
+      nextWeekBtn.disabled = currentWeek >= activeData.length - 1;
+    }
+
+    function initDOM() {
+      chartEl.innerHTML = "";
+      state = {};
+      chartEl.classList.toggle("mode-pm", activeMode === "PM");
+      week1Order = getWeek1Order(activeData, activeMode);
+      updateChartHeight();
+
+      const rowHeight = getRowHeight();
+
+      week1Order.forEach((team, idx) => {
+        const row = document.createElement("div");
+        row.className = "row";
+        row.style.transform = `translateY(${idx * rowHeight}px)`;
+
+        const rankEl = document.createElement("div");
+        rankEl.className = "rank" + (idx === 0 ? " top-1" : "");
+        rankEl.textContent = idx + 1;
+
+        const nameEl = document.createElement("div");
+        nameEl.className = "team-name";
+        nameEl.textContent = team;
+        nameEl.title = team;
+
+        const trackEl = document.createElement("div");
+        trackEl.className = "bar-track";
+
+        const zeroLineEl = document.createElement("div");
+        zeroLineEl.className = "zero-line";
+
+        const fillEl = document.createElement("div");
+        fillEl.className = "bar-fill";
+        fillEl.style.background = TEAM_COLORS[team] || "#38bdf8";
+
+        const barLabelEl = document.createElement("div");
+        barLabelEl.className = "bar-label";
+        barLabelEl.textContent = team;
+
+        trackEl.append(zeroLineEl, fillEl, barLabelEl);
+
+        const scoreEl = document.createElement("div");
+        scoreEl.className = "score";
+        scoreEl.textContent = "0";
+
+        row.append(rankEl, nameEl, trackEl, scoreEl);
+        chartEl.appendChild(row);
+
+        state[team] = {
+          start: 0,
+          current: 0,
+          target: activeData[0][team],
+          row,
+          rankEl,
+          fillEl,
+          scoreEl
+        };
+      });
+    }
+
+    function setWeekTargets(weekIndex) {
+      currentWeek = weekIndex;
+      weekElapsedMs = 0;
+      weekLabelEl.textContent = `Week ${currentWeek + 1} of ${activeData.length}`;
+      week1Order.forEach(team => {
+        state[team].start = state[team].current;
+        state[team].target = activeData[currentWeek][team];
+      });
+    }
+
+    function jumpToWeek(weekIndex) {
+      if (weekIndex < 0 || weekIndex >= activeData.length) return;
+      currentWeek = weekIndex;
+      weekElapsedMs = getActiveWeekDuration();
+      weekLabelEl.textContent = `Week ${currentWeek + 1} of ${activeData.length}`;
+
+      week1Order.forEach(team => {
+        const val = activeData[currentWeek][team];
+        state[team].start = val;
+        state[team].current = val;
+        state[team].target = val;
+      });
+
+      isComplete = currentWeek === activeData.length - 1;
+      isPaused = !isComplete;
+      toggleBtn.textContent = isPaused ? "Resume" : "Pause";
+
+      updateWeekNav();
+      renderFrame();
+    }
+
+    function resetSimulation() {
+      activeData = SEASON_DATA[activeYear][activeMode];
+      lastTimestamp = null;
+      weekElapsedMs = 0;
+      isPaused = false;
+      isComplete = false;
+      toggleBtn.textContent = "Pause";
+
+      updateTitle();
+      initDOM();
+      setWeekTargets(0);
+      updateWeekNav();
+      renderFrame();
+    }
+
+    function switchMode(mode) {
+      if (activeMode === mode) return;
+      activeMode = mode;
+
+      pfBtn.classList.toggle("active", mode === "PF");
+      paBtn.classList.toggle("active", mode === "PA");
+      pmBtn.classList.toggle("active", mode === "PM");
+
+      resetSimulation();
+    }
+
+    function switchYear(year) {
+      if (activeYear === year) return;
+      activeYear = year;
+      resetSimulation();
+    }
+
+    function renderFrame() {
+      const rowHeight = getRowHeight();
+
+      // Lock sort order to Week 1 order during Week 1; sort live starting Week 2
+      const sorted = currentWeek === 0
+        ? week1Order
+        : [...week1Order].sort((a, b) => {
+            const diff = activeMode === "PA"
+              ? state[a].current - state[b].current   // Fewest PA at top
+              : state[b].current - state[a].current;  // Most PF or highest Plus/Minus at top
+            return diff !== 0 ? diff : a.localeCompare(b);
+          });
+
+      if (activeMode === "PM") {
+        const maxAbs = Math.max(50, ...week1Order.map(t => Math.abs(state[t].current)));
+
+        sorted.forEach((team, rankIndex) => {
+          const item = state[team];
+          const val = item.current;
+          const rounded = Math.round(val);
+
+          item.row.style.transform = `translateY(${rankIndex * rowHeight}px)`;
+          item.rankEl.textContent = rankIndex + 1;
+          item.rankEl.className = "rank" + (rankIndex === 0 ? " top-1" : "");
+
+          const widthPct = Math.min(50, (Math.abs(val) / maxAbs) * 50);
+          if (val >= 0) {
+            item.fillEl.style.left = "50%";
+            item.fillEl.style.width = `${widthPct}%`;
+            item.fillEl.style.borderRadius = "0 6px 6px 0";
+          } else {
+            item.fillEl.style.left = `${50 - widthPct}%`;
+            item.fillEl.style.width = `${widthPct}%`;
+            item.fillEl.style.borderRadius = "6px 0 0 6px";
+          }
+
+          item.scoreEl.textContent = rounded > 0 ? `+${rounded}` : `${rounded}`;
+          item.scoreEl.className = "score" + (rounded > 0 ? " pos" : rounded < 0 ? " neg" : "");
+        });
+      } else {
+        const maxScore = Math.max(150, ...week1Order.map(t => state[t].current));
+
+        sorted.forEach((team, rankIndex) => {
+          const item = state[team];
+          item.row.style.transform = `translateY(${rankIndex * rowHeight}px)`;
+          item.rankEl.textContent = rankIndex + 1;
+          item.rankEl.className = "rank" + (rankIndex === 0 ? " top-1" : "");
+
+          const pct = Math.min(100, (item.current / maxScore) * 100);
+          item.fillEl.style.left = "0%";
+          item.fillEl.style.width = `${pct}%`;
+          item.fillEl.style.borderRadius = "6px";
+
+          item.scoreEl.textContent = Math.round(item.current);
+          item.scoreEl.className = "score";
+        });
+      }
+    }
+
+    function tick(timestamp) {
+      if (lastTimestamp === null) lastTimestamp = timestamp;
+      const dtMs = timestamp - lastTimestamp;
+      lastTimestamp = timestamp;
+
+      if (!isPaused && !isComplete) {
+        const durationMs = getActiveWeekDuration();
+        weekElapsedMs += dtMs;
+        const t = Math.min(1, weekElapsedMs / durationMs);
+
+        week1Order.forEach(team => {
+          const item = state[team];
+          item.current = item.start + (item.target - item.start) * t;
+        });
+
+        if (weekElapsedMs >= durationMs) {
+          week1Order.forEach(team => {
+            state[team].current = state[team].target;
+          });
+
+          if (currentWeek < activeData.length - 1) {
+            setWeekTargets(currentWeek + 1);
+          } else {
+            isComplete = true;
+            updateWeekNav();
+          }
+        }
+
+        renderFrame();
+      }
+
+      requestAnimationFrame(tick);
+    }
+
+    pfBtn.addEventListener("click", () => switchMode("PF"));
+    paBtn.addEventListener("click", () => switchMode("PA"));
+    pmBtn.addEventListener("click", () => switchMode("PM"));
+    yearSelectEl.addEventListener("change", (e) => switchYear(e.target.value));
+
+    prevWeekBtn.addEventListener("click", () => jumpToWeek(currentWeek - 1));
+    nextWeekBtn.addEventListener("click", () => jumpToWeek(currentWeek + 1));
+
+    toggleBtn.addEventListener("click", () => {
+      if (isComplete) return;
+      isPaused = !isPaused;
+      toggleBtn.textContent = isPaused ? "Resume" : "Pause";
+      updateWeekNav();
+    });
+
+    restartBtn.addEventListener("click", resetSimulation);
+
+    mobileQuery.addEventListener("change", () => {
+      updateChartHeight();
+      renderFrame();
+    });
+
+    resetSimulation();
+    requestAnimationFrame(tick);
+  </script>
+</body>
+</html>
