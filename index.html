@@ -15,7 +15,7 @@ header{display:flex;justify-content:space-between;align-items:center;flex-wrap:w
 h1{font-size:24px;font-weight:700;color:#0F172A;letter-spacing:-0.02em;line-height:1.2;margin:0}
 .sub{font-size:13px;font-weight:500;color:#475569;margin-top:4px}
 .pills{background:#E0EEFA;border:1px solid #BFDBFE;border-radius:9999px;padding:4px;display:inline-flex;gap:4px}
-.pill{background:transparent;color:#1E40AF;font-size:13px;font-weight:600;padding:6px 14px;border-radius:9999px;border:none;cursor:pointer;font-family:inherit;white-space:nowrap}
+.pill{min-width:104px;text-align:center;background:transparent;color:#1E40AF;font-size:13px;font-weight:600;padding:6px 14px;border-radius:9999px;border:none;cursor:pointer;font-family:inherit;white-space:nowrap}
 .pill.on{background:#2563EB;color:#FFFFFF;box-shadow:0 1px 3px rgba(37,99,235,0.3)}
 .pill:focus-visible,.x:focus-visible,tbody tr:focus-visible{outline:2px solid #2563EB;outline-offset:2px}
 .card{background:#FFFFFF;border:1px solid #DBEAFE;border-radius:12px;box-shadow:0 4px 16px rgba(15,23,42,0.05);overflow-x:auto}
@@ -57,7 +57,7 @@ td.sc b{font-weight:700;color:#0F172A}
 tr.dnp td.sc b{color:#64748B}
 td.sc{font-size:13px;font-weight:500;color:#334155;white-space:nowrap}
 tr.dnp td.sc{color:#94A3B8}
-table.tdy{min-width:640px}table.tdy th{cursor:default;text-align:left}table.tdy td{text-align:left}.tp{font-size:13px;color:#1E293B;white-space:normal}.tt{font-weight:600;color:#0F172A;white-space:nowrap}.ha{color:#64748B;font-weight:500;margin:0 4px}
+table.tdy{min-width:640px}table.tdy th{cursor:default;text-align:left}table.tdy td{text-align:left}.tp{font-size:13px;color:#1E293B;white-space:normal}.tt{font-weight:600;color:#0F172A;white-space:nowrap}.ha{color:#64748B;font-weight:500;margin-left:5px}.gm{display:flex;align-items:center;justify-content:space-between;gap:16px}.gl div+div{margin-top:3px}.tip{font-size:13px;font-weight:500;color:#1E293B;white-space:nowrap}table.tdy td{vertical-align:middle}.tp div+div{margin-top:3px}
 .empty{padding:28px;text-align:center;color:#64748B;font-size:14px}
 .foot{margin-top:14px;padding:0 4px;font-size:12.5px;color:#4B5563}
 .src{margin-top:6px;padding:0 4px;font-size:12px;color:#4B5563}
@@ -178,19 +178,18 @@ function meta(){
   const run=DATA.generated?new Date(DATA.generated).toLocaleString('en-US',{timeZone:'America/Chicago',weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'';
   document.getElementById('sub').textContent=run?`Updated ${run} CT`:'';
   const off=DATA.teams.filter(t=>!day.games[t]&&!(day.pending||[]).includes(t));
-  document.getElementById('foot').textContent=`Off-day teams (no game on ${pillLbl(day.date)}): ${off.length?off.join(', '):'None'}.`;
+  document.getElementById('foot').style.display='';document.getElementById('src').style.marginTop='';document.getElementById('foot').textContent=`Off-day teams (no game on ${pillLbl(day.date)}): ${off.length?off.join(', '):'None'}.`;
   document.getElementById('src').textContent=[day.note,DATA.rankNote,DATA.note].filter(Boolean).join(' ');
   document.getElementById('pills').innerHTML=`<button class="pill${cur==='t'?' on':''}" role="tab" aria-selected="${cur==='t'}" data-d="t">Today</button>`+DATA.days.map((d,i)=>`<button class="pill${i===cur?' on':''}" role="tab" aria-selected="${i===cur}" data-d="${i}">${pillLbl(d.date)}</button>`).join('');
 }
-const TCOLS=[['Game',{minWidth:'260px',width:'38%'}],['Tracked players',{width:'44%'}],['Tip (CT)',{width:'18%'}]];
+const TCOLS=[['Game',{minWidth:'300px',width:'45%'}],['Tracked players',{width:'55%'}]];
 const tmin=t=>{const m=/^(\d+):(\d+)\s*([AP])M$/i.exec(t||'');if(!m)return 1e4;return (+m[1]%12+(m[3].toUpperCase()==='P'?12:0))*60+ +m[2]};
 function renderToday(){
   const T=DATA.today||{date:null,games:[]};const tb=document.getElementById('tb');tb.classList.add('tdy');
   document.getElementById('hd').innerHTML=TCOLS.map(([l,st],i)=>`<th${i===0?' class="stk"':''} style="${Object.entries(st).map(([a,b])=>a.replace(/[A-Z]/g,m=>'-'+m.toLowerCase())+':'+b).join(';')}">${l}</th>`).join('');
   const gs=[...T.games].sort((a,b)=>tmin(a.time)-tmin(b.time)||a.team.localeCompare(b.team));
-  document.getElementById('bd').innerHTML=gs.length?gs.map(g=>`<tr><td class="stk"><span class="tt">${rk(g.tr)}${esc(g.team)}</span><span class="ha">${g.ha==='at'?'at':'vs'}</span><span class="tt">${rk(g.or)}${esc(oppN(g))}</span></td><td class="tp">${(DATA.roster[g.team]||[]).map(esc).join(', ')||D}</td><td><span class="min">${g.time?esc(g.time):D}</span></td></tr>`).join(''):`<tr><td colspan="3" class="empty">No tracked games today.</td></tr>`;
-  const playing=new Set(T.games.map(g=>g.team));const off=DATA.teams.filter(t=>!playing.has(t));
-  document.getElementById('foot').textContent=T.date?`Not playing today (${pillLbl(T.date)}): ${off.length?off.join(', '):'None'}.`:'';
+  document.getElementById('bd').innerHTML=gs.length?gs.map(g=>`<tr><td class="stk"><div class="gm"><div class="gl"><div><span class="tt">${rk(g.tr)}${esc(g.team)}</span><span class="ha">${g.ha==='at'?'at':'vs'}</span></div><div><span class="tt">${rk(g.or)}${esc(oppN(g))}</span></div></div><span class="tip">${g.time?esc(g.time)+' CT':D}</span></div></td><td class="tp">${(DATA.roster[g.team]||[]).map(n=>`<div>${esc(n)}</div>`).join('')||D}</td></tr>`).join(''):`<tr><td colspan="2" class="empty">No tracked games today.</td></tr>`;
+  document.getElementById("foot").textContent="";document.getElementById("foot").style.display="none";document.getElementById("src").style.marginTop="14px";
   document.getElementById('src').textContent=['Schedule as of the latest daily update. Tip times are Central; — means no time was listed.',DATA.rankNote].filter(Boolean).join(' ');
 }
 function render(){meta();if(cur==='t'){renderToday();return}document.getElementById('tb').classList.remove('tdy');head();body()}
