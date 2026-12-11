@@ -57,7 +57,8 @@ td.sc b{font-weight:700;color:#0F172A}
 tr.dnp td.sc b{color:#64748B}
 td.sc{font-size:13px;font-weight:500;color:#334155;white-space:nowrap}
 tr.dnp td.sc{color:#94A3B8}
-table.tdy{min-width:640px}table.tdy th{cursor:default;text-align:left}table.tdy td{text-align:left}.tp{font-size:13px;color:#1E293B;white-space:normal}.tt{font-weight:600;color:#0F172A;white-space:nowrap}.ha{color:#64748B;font-weight:500;margin-left:5px}.gm{display:flex;align-items:center;justify-content:space-between;gap:16px}.gl div+div{margin-top:3px}.tip{font-size:13px;font-weight:500;color:#1E293B;white-space:nowrap}table.tdy td{vertical-align:middle}.tp div+div{margin-top:3px}
+table.tdy{min-width:0;table-layout:fixed}table.tdy td.stk{position:static;box-shadow:none}table.tdy .tt{white-space:normal}table.tdy th{cursor:default;text-align:left}table.tdy td{text-align:left}.tp{font-size:13px;color:#1E293B;white-space:normal}.tt{font-weight:600;color:#0F172A;white-space:nowrap}.ha{color:#64748B;font-weight:500;margin-left:5px}.gm{display:flex;align-items:center;justify-content:space-between;gap:16px}.gl div+div{margin-top:3px}.tip{font-size:13px;font-weight:500;color:#1E293B;white-space:nowrap}table.tdy td{vertical-align:middle}.tp div+div{margin-top:3px}
+@media (max-width:600px){header{flex-direction:column;align-items:stretch}.pills{display:flex;justify-content:center;align-self:center;max-width:100%}.pill{min-width:0;flex:1 1 0;font-size:12px;padding:6px 8px}}
 .empty{padding:28px;text-align:center;color:#64748B;font-size:14px}
 .foot{margin-top:14px;padding:0 4px;font-size:12.5px;color:#4B5563}
 .src{margin-top:6px;padding:0 4px;font-size:12px;color:#4B5563}
@@ -182,13 +183,13 @@ function meta(){
   document.getElementById('src').textContent=[day.note,DATA.rankNote,DATA.note].filter(Boolean).join(' ');
   document.getElementById('pills').innerHTML=`<button class="pill${cur==='t'?' on':''}" role="tab" aria-selected="${cur==='t'}" data-d="t">Today</button>`+DATA.days.map((d,i)=>`<button class="pill${i===cur?' on':''}" role="tab" aria-selected="${i===cur}" data-d="${i}">${pillLbl(d.date)}</button>`).join('');
 }
-const TCOLS=[['Game',{minWidth:'300px',width:'45%'}],['Tracked players',{width:'55%'}]];
+const TCOLS=[['Game',{width:'40%'}],['Tracked players',{width:'60%'}]];
 const tmin=t=>{const m=/^(\d+):(\d+)\s*([AP])M$/i.exec(t||'');if(!m)return 1e4;return (+m[1]%12+(m[3].toUpperCase()==='P'?12:0))*60+ +m[2]};
 function renderToday(){
   const T=DATA.today||{date:null,games:[]};const tb=document.getElementById('tb');tb.classList.add('tdy');
   document.getElementById('hd').innerHTML=TCOLS.map(([l,st],i)=>`<th${i===0?' class="stk"':''} style="${Object.entries(st).map(([a,b])=>a.replace(/[A-Z]/g,m=>'-'+m.toLowerCase())+':'+b).join(';')}">${l}</th>`).join('');
   const gs=[...T.games].sort((a,b)=>tmin(a.time)-tmin(b.time)||a.team.localeCompare(b.team));
-  document.getElementById('bd').innerHTML=gs.length?gs.map(g=>`<tr><td class="stk"><div class="gm"><div class="gl"><div><span class="tt">${rk(g.tr)}${esc(g.team)}</span><span class="ha">${g.ha==='at'?'at':'vs'}</span></div><div><span class="tt">${rk(g.or)}${esc(oppN(g))}</span></div></div><span class="tip">${g.time?esc(g.time)+' CT':D}</span></div></td><td class="tp">${(DATA.roster[g.team]||[]).map(n=>`<div>${esc(n)}</div>`).join('')||D}</td></tr>`).join(''):`<tr><td colspan="2" class="empty">No tracked games today.</td></tr>`;
+  document.getElementById('bd').innerHTML=gs.length?gs.map(g=>`<tr><td class="stk"><div class="gm"><div class="gl"><div><span class="tt">${rk(g.tr)}${esc(g.team)}</span><span class="ha">${g.ha==='at'?'at':'vs'}</span></div><div><span class="tt">${rk(g.or)}${esc(oppN(g))}</span></div></div><span class="tip">${g.time?esc(g.time):D}</span></div></td><td class="tp">${(DATA.roster[g.team]||[]).map(n=>`<div>${esc(n)}</div>`).join('')||D}</td></tr>`).join(''):`<tr><td colspan="2" class="empty">No tracked games today.</td></tr>`;
   document.getElementById("foot").textContent="";document.getElementById("foot").style.display="none";document.getElementById("src").style.marginTop="14px";
   document.getElementById('src').textContent=['Schedule as of the latest daily update. Tip times are Central; — means no time was listed.',DATA.rankNote].filter(Boolean).join(' ');
 }
