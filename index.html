@@ -62,8 +62,8 @@ table.tdy{min-width:0;table-layout:fixed}table.tdy td.stk{position:static;box-sh
 @media (max-width:600px){header{flex-direction:column;align-items:stretch}.pills{display:flex;align-self:stretch;width:100%}.pill{min-width:0;flex:1 1 0;padding:6px 4px}.lg,.dk,.tip,.tipn{display:none}.sh,.pm{display:inline}.tp .pm{display:block}table.tdy th:first-child{width:55%!important}table.tdy th:last-child{width:45%!important}table.tdy .gl,table.tdy .tp{min-width:0;overflow:hidden}table.tdy .gl div,table.tdy .tp .pm div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}table.tdy .gm{display:block}}
 table.tdy tr.gh th{cursor:default;text-align:left;border-top:1px solid #DBEAFE;border-bottom:none;padding-top:14px;padding-bottom:4px;font-size:15px}table.tdy tr.gap td{background:#F0F6FC;height:20px;padding:0;border-bottom:none}
 .empty{padding:28px;text-align:center;color:#64748B;font-size:14px}
-.foot{margin-top:14px;padding:0 4px;font-size:12.5px;color:#4B5563}
-.src{margin-top:6px;padding:0 4px;font-size:12px;color:#4B5563}
+.foot{display:none!important;margin-top:14px;padding:0 4px;font-size:12.5px;color:#4B5563}
+.src{margin-top:18px;padding:0 4px;font-size:12px;line-height:1.5;color:#4B5563}
 .bd{position:fixed;inset:0;background:rgba(15,23,42,0.35);opacity:0;pointer-events:none;transition:opacity .2s;z-index:20}
 .bd.open{opacity:1;pointer-events:auto}
 .dr{position:fixed;top:0;right:0;bottom:0;width:380px;max-width:100vw;background:#FFFFFF;box-shadow:-8px 0 30px rgba(15,23,42,0.14);transform:translateX(100%);transition:transform .25s ease;z-index:21;display:flex;flex-direction:column}
@@ -193,7 +193,7 @@ function renderToday(){
   const gs=[...T.games].sort((a,b)=>tmin(a.time)-tmin(b.time)||a.team.localeCompare(b.team));
   const grp=[];gs.forEach(g=>{const t=g.time||null;let G=grp.find(x=>x.t===t);if(!G){G={t,g:[]};grp.push(G)}G.g.push(g)});
   document.getElementById('bd').innerHTML=gs.length?grp.map((G,gi)=>`${gi?'<tr class="gap"><td colspan="2"></td></tr>':''}<tr class="gh"><th>${G.t?esc(G.t)+' CT':'Time TBA'}</th><th></th></tr>`+G.g.map(g=>`<tr><td class="stk"><div class="gm"><div class="gl"><div><span class="tt">${rk(g.tr)}${esc(g.team)}</span><span class="ha">${g.ha==='at'?'at':'vs'}</span></div><div><span class="tt">${rk(g.or)}${esc(oppN(g))}</span></div></div></div></td><td class="tp">${(()=>{const r=(DATA.roster[g.team]||[]).map(esc);if(!r.length)return D;const ph=r.length>2?[r.slice(0,2).join(', '),r.slice(2).join(', ')]:r;return `<div class="dk">${r.map(n=>`<div>${n}</div>`).join('')}</div><div class="pm">${ph.map(n=>`<div>${n}</div>`).join('')}</div>`})()}</td></tr>`).join('')).join(''):`<tr><td colspan="2" class="empty">No tracked games today.</td></tr>`;
-  document.getElementById("foot").textContent="";document.getElementById("foot").style.display="none";document.getElementById("src").style.marginTop="14px";
+  document.getElementById("foot").textContent="";document.getElementById("foot").style.display="none";document.getElementById("src").style.marginTop="28px";
   document.getElementById('src').innerHTML='Schedule as of the latest daily update.<span class="tipn"> Tip times are Central; — means no time was listed.</span>'+(DATA.rankNote?' '+esc(DATA.rankNote):'');
 }
 function render(){meta();if(cur==='t'){renderToday();return}document.getElementById('tb').classList.remove('tdy');head();body()}
