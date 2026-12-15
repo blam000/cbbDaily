@@ -342,6 +342,8 @@
       text-overflow: ellipsis;
       z-index: 3;
       pointer-events: none;
+      opacity: 1;
+      transition: opacity 0.5s ease;
     }
 
     .bar-label.align-right {
@@ -1110,6 +1112,7 @@
 
     const WEEK_DURATION_MS = 2000;    // 2.0s per week at 1x for PF & PA
     const PM_WEEK_DURATION_MS = 1500; // 1.5s per week at 1x for Plus/Minus
+    const LABEL_FADE_HALF_MS = 500;   // 0.5s fade out + 0.5s fade in (half of 1s sort duration)
     const SPEEDS = [1, 2, 0.5];
     const mobileQuery = window.matchMedia("(max-width: 640px)");
 
@@ -1253,7 +1256,44 @@
       nextWeekBtn.disabled = currentWeek >= activeData.length - 1;
     }
 
+    function setLabelSide(item, targetSide, immediate = false) {
+      if (immediate) {
+        if (item.fadeTimer) {
+          clearTimeout(item.fadeTimer);
+          item.fadeTimer = null;
+        }
+        item.labelSide = targetSide;
+        item.barLabelEl.classList.toggle("align-right", targetSide === "right");
+        item.barLabelEl.style.opacity = "1";
+        return;
+      }
+
+      if (item.labelSide === targetSide) return;
+      item.labelSide = targetSide;
+
+      if (item.fadeTimer) {
+        clearTimeout(item.fadeTimer);
+      }
+
+      item.barLabelEl.style.opacity = "0";
+      item.fadeTimer = setTimeout(() => {
+        item.barLabelEl.classList.toggle("align-right", targetSide === "right");
+        item.barLabelEl.style.opacity = "1";
+        item.fadeTimer = null;
+      }, LABEL_FADE_HALF_MS);
+    }
+
+    function clearAllFadeTimers() {
+      Object.values(state).forEach(item => {
+        if (item.fadeTimer) {
+          clearTimeout(item.fadeTimer);
+          item.fadeTimer = null;
+        }
+      });
+    }
+
     function initDOM() {
+      clearAllFadeTimers();
       chartEl.innerHTML = "";
       state = {};
       chartEl.classList.toggle("mode-pm", activeMode === "PM");
@@ -1302,8 +1342,9 @@
         fillEl.className = "bar-fill";
         fillEl.style.background = TEAM_COLORS[team] || "#38bdf8";
 
+        const initialSide = (activeMode === "PM" && activeData[0][team] < 0) ? "right" : "left";
         const barLabelEl = document.createElement("div");
-        barLabelEl.className = "bar-label";
+        barLabelEl.className = "bar-label" + (initialSide === "right" ? " align-right" : "");
         barLabelEl.textContent = team;
 
         trackEl.append(zeroLineEl, fillEl, barLabelEl);
@@ -1315,7 +1356,18 @@
         row.append(rankCellEl, nameEl, trackEl, scoreEl);
         chartEl.appendChild(row);
 
-        state[team] = { start: 0, current: 0, target: activeData[0][team], row, rankEl, fillEl, barLabelEl, scoreEl };
+        state[team] = {
+          start: 0,
+          current: 0,
+          target: activeData[0][team],
+          labelSide: initialSide,
+          fadeTimer: null,
+          row,
+          rankEl,
+          fillEl,
+          barLabelEl,
+          scoreEl
+        };
       });
     }
 
@@ -1340,6 +1392,8 @@
         state[team].start = val;
         state[team].current = val;
         state[team].target = val;
+        const side = (activeMode === "PM" && val < 0) ? "right" : "left";
+        setLabelSide(state[team], side, true);
       });
       isComplete = currentWeek === activeData.length - 1;
       isPaused = !isComplete;
@@ -1402,12 +1456,12 @@
             item.fillEl.style.left = "50%";
             item.fillEl.style.width = `${widthPct}%`;
             item.fillEl.style.borderRadius = "0 6px 6px 0";
-            item.barLabelEl.classList.remove("align-right");
+            if (currentWeek > 0) setLabelSide(item, "left");
           } else {
             item.fillEl.style.left = `${50 - widthPct}%`;
             item.fillEl.style.width = `${widthPct}%`;
             item.fillEl.style.borderRadius = "6px 0 0 6px";
-            item.barLabelEl.classList.add("align-right");
+            if (currentWeek > 0) setLabelSide(item, "right");
           }
           item.scoreEl.textContent = rounded > 0 ? `+${rounded}` : `${rounded}`;
           item.scoreEl.className = "score" + (rounded > 0 ? " pos" : rounded < 0 ? " neg" : "");
@@ -1423,7 +1477,7 @@
           item.fillEl.style.left = "0%";
           item.fillEl.style.width = `${pct}%`;
           item.fillEl.style.borderRadius = "6px";
-          item.barLabelEl.classList.remove("align-right");
+          setLabelSide(item, "left", true);
           item.scoreEl.textContent = Math.round(item.current);
           item.scoreEl.className = "score";
         });
