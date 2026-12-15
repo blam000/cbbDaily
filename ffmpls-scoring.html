@@ -344,6 +344,11 @@
       pointer-events: none;
     }
 
+    .bar-label.align-right {
+      justify-content: flex-end;
+      text-align: right;
+    }
+
     .zero-line {
       display: none;
       position: absolute;
@@ -1310,7 +1315,7 @@
         row.append(rankCellEl, nameEl, trackEl, scoreEl);
         chartEl.appendChild(row);
 
-        state[team] = { start: 0, current: 0, target: activeData[0][team], row, rankEl, fillEl, scoreEl };
+        state[team] = { start: 0, current: 0, target: activeData[0][team], row, rankEl, fillEl, barLabelEl, scoreEl };
       });
     }
 
@@ -1397,10 +1402,12 @@
             item.fillEl.style.left = "50%";
             item.fillEl.style.width = `${widthPct}%`;
             item.fillEl.style.borderRadius = "0 6px 6px 0";
+            item.barLabelEl.classList.remove("align-right");
           } else {
             item.fillEl.style.left = `${50 - widthPct}%`;
             item.fillEl.style.width = `${widthPct}%`;
             item.fillEl.style.borderRadius = "6px 0 0 6px";
+            item.barLabelEl.classList.add("align-right");
           }
           item.scoreEl.textContent = rounded > 0 ? `+${rounded}` : `${rounded}`;
           item.scoreEl.className = "score" + (rounded > 0 ? " pos" : rounded < 0 ? " neg" : "");
@@ -1416,6 +1423,7 @@
           item.fillEl.style.left = "0%";
           item.fillEl.style.width = `${pct}%`;
           item.fillEl.style.borderRadius = "6px";
+          item.barLabelEl.classList.remove("align-right");
           item.scoreEl.textContent = Math.round(item.current);
           item.scoreEl.className = "score";
         });
