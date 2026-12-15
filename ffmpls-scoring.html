@@ -381,28 +381,166 @@
     .score.neg { color: #f87171; }
 
     @media (max-width: 640px) {
-      body { padding: 8px; }
-      .container { padding: 12px; border-radius: 12px; }
-      .header { flex-direction: row; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
-      .header h1 { font-size: 1rem; line-height: 1.25; flex: 1; }
-      .controls { gap: 6px; flex-shrink: 0; }
-      button.icon-btn { width: 36px; height: 32px; }
-      .toolbar-row { flex-direction: column; align-items: stretch; gap: 8px; margin-bottom: 8px; }
-      .mode-toggle { display: grid; grid-template-columns: repeat(3, 1fr); width: 100%; }
-      .mode-btn { padding: 6px 4px; font-size: 0.78rem; text-align: center; }
+      html, body {
+        height: 100dvh;
+        overflow: hidden;
+      }
+
+      body {
+        padding: 8px;
+      }
+
+      .container {
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+        padding: 10px 12px;
+        border-radius: 12px;
+      }
+
+      .header {
+        flex-direction: row;
+        flex-wrap: nowrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        margin-bottom: 8px;
+        flex-shrink: 0;
+      }
+
+      .header h1 {
+        display: flex;
+        flex-direction: column;
+        gap: 1px;
+        font-size: 0.96rem;
+        line-height: 1.2;
+        flex: 1;
+        min-width: 0;
+      }
+
+      .header h1 .title-metric {
+        order: 1;
+        color: var(--text);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .header h1 .title-sep {
+        display: none;
+      }
+
+      .header h1 .title-league {
+        order: 2;
+        font-size: 0.78rem;
+        font-weight: 600;
+        color: var(--muted);
+      }
+
+      .controls {
+        gap: 5px;
+        flex-shrink: 0;
+      }
+
+      button.icon-btn {
+        width: 32px;
+        height: 30px;
+        border-radius: 7px;
+      }
+
+      button.icon-btn svg {
+        width: 14px;
+        height: 14px;
+      }
+
+      .controls .speed-btn {
+        min-width: 40px;
+        height: 30px;
+        padding: 0 7px;
+        font-size: 0.78rem;
+        border-radius: 7px;
+      }
+
+      .toolbar-row {
+        flex-direction: row;
+        flex-wrap: nowrap;
+        align-items: center;
+        gap: 6px;
+        margin-bottom: 8px;
+        flex-shrink: 0;
+      }
+
+      .mode-toggle {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        flex: 1;
+        min-width: 0;
+        gap: 2px;
+        padding: 2px;
+      }
+
+      .mode-btn {
+        padding: 6px 2px;
+        font-size: 0.71rem;
+        text-align: center;
+        white-space: nowrap;
+      }
+
       .mode-btn .label-full { display: none; }
       .mode-btn .label-short { display: inline; }
-      .toolbar-right { width: 100%; }
-      .speed-btn { padding: 6px 10px; font-size: 0.82rem; }
-      .year-select { flex: 1; padding: 6px 10px; font-size: 0.84rem; }
-      .status-bar { margin-bottom: 4px; padding: 7px 12px; min-height: 40px; }
-      .week-badge { font-size: 1rem; }
-      .nav-arrow { width: 38px; height: 30px; }
-      .season-progress { height: 7px; margin-bottom: 8px; }
-      .row { height: 28px; grid-template-columns: 38px 1fr 48px; gap: 8px; }
+
+      .toolbar-right {
+        flex-shrink: 0;
+      }
+
+      .year-select {
+        padding: 6px 8px;
+        font-size: 0.8rem;
+      }
+
+      .status-bar {
+        margin-bottom: 4px;
+        padding: 6px 12px;
+        min-height: 38px;
+        flex-shrink: 0;
+      }
+
+      .week-badge { font-size: 0.96rem; }
+
+      .nav-arrow {
+        width: 36px;
+        height: 28px;
+      }
+
+      .season-progress {
+        height: 6px;
+        margin-bottom: 8px;
+        flex-shrink: 0;
+      }
+
+      .chart {
+        flex: 1;
+        min-height: 0;
+        height: auto;
+      }
+
+      .row {
+        height: var(--mobile-row-h, 30px);
+        grid-template-columns: 36px 1fr 46px;
+        gap: 8px;
+      }
+
       .team-name { display: none; }
-      .bar-track { height: 26px; }
-      .bar-label { display: flex; }
+
+      .bar-track {
+        height: var(--mobile-bar-h, 26px);
+      }
+
+      .bar-label {
+        display: flex;
+        font-size: 0.8rem;
+      }
+
       .trophy-icon { font-size: 0.76rem; }
       .rank { font-size: 0.82rem; min-width: 15px; }
       .score { font-size: 0.84rem; }
@@ -412,8 +550,10 @@
 <body>
   <div class="container">
     <div class="header">
-      <h1 id="chartTitle">Minneapolis XXXI — 2026 Most Points Scored</h1>
-      <div class="controls">
+      <h1 id="chartTitle">
+        <span class="title-league" id="titleLeague">Minneapolis XXXI</span><span class="title-sep"> — </span><span class="title-metric" id="titleMetric">2026 Most Points Scored</span>
+      </h1>
+      <div class="controls" id="controls">
         <button id="playBtn" class="icon-btn" aria-label="Play" title="Play">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
         </button>
@@ -438,7 +578,7 @@
           <span class="label-short">Plus/Minus</span>
         </button>
       </div>
-      <div class="toolbar-right">
+      <div class="toolbar-right" id="toolbarRight">
         <button id="speedBtn" class="speed-btn" aria-label="Playback speed: 1x" title="Cycle playback speed (1x / 2x / 0.5x)">1x</button>
         <select id="yearSelect" class="year-select" aria-label="Select Season Year">
           <option value="2026" selected>2026</option>
@@ -968,7 +1108,10 @@
     const mobileQuery = window.matchMedia("(max-width: 640px)");
 
     const chartEl = document.getElementById("chart");
-    const chartTitleEl = document.getElementById("chartTitle");
+    const titleLeagueEl = document.getElementById("titleLeague");
+    const titleMetricEl = document.getElementById("titleMetric");
+    const controlsEl = document.getElementById("controls");
+    const toolbarRightEl = document.getElementById("toolbarRight");
     const weekLabelEl = document.getElementById("weekLabel");
     const yearSelectEl = document.getElementById("yearSelect");
     const speedBtn = document.getElementById("speedBtn");
@@ -994,15 +1137,46 @@
     let isComplete = false;
     let lastTimestamp = null;
     let state = {};
+    let currentRowHeight = 46;
 
-    const getRowHeight = () => (mobileQuery.matches ? 34 : 46);
     const getActiveWeekDuration = () => {
       const base = activeMode === "PM" ? PM_WEEK_DURATION_MS : WEEK_DURATION_MS;
       return base / SPEEDS[speedIndex];
     };
 
-    function updateChartHeight() {
-      chartEl.style.height = `${(week1Order.length || 12) * getRowHeight()}px`;
+    function syncResponsiveControls() {
+      if (mobileQuery.matches) {
+        if (speedBtn.parentElement !== controlsEl) {
+          controlsEl.appendChild(speedBtn);
+        }
+      } else {
+        if (speedBtn.parentElement !== toolbarRightEl) {
+          toolbarRightEl.insertBefore(speedBtn, yearSelectEl);
+        }
+      }
+    }
+
+    function updateChartLayout() {
+      const count = week1Order.length || 12;
+      if (mobileQuery.matches) {
+        chartEl.style.height = "";
+        const availableH = chartEl.clientHeight;
+        if (availableH > 0) {
+          const pitch = Math.max(26, Math.min(54, availableH / count));
+          currentRowHeight = pitch;
+          const rowH = Math.max(22, Math.floor(pitch - 5));
+          const barH = Math.max(20, Math.floor(pitch - 7));
+          chartEl.style.setProperty("--mobile-row-h", `${rowH}px`);
+          chartEl.style.setProperty("--mobile-bar-h", `${barH}px`);
+        } else {
+          currentRowHeight = 34;
+        }
+      } else {
+        currentRowHeight = 46;
+        chartEl.style.height = `${count * currentRowHeight}px`;
+        chartEl.style.removeProperty("--mobile-row-h");
+        chartEl.style.removeProperty("--mobile-bar-h");
+      }
     }
 
     function updatePlaybackButtons() {
@@ -1053,9 +1227,11 @@
       const metric = activeMode === "PF"
         ? "Most Points Scored"
         : activeMode === "PA" ? "Fewest Points Against" : "Plus/Minus";
-      const titleText = `Minneapolis ${roman} — ${activeYear} ${metric}`;
-      chartTitleEl.textContent = titleText;
-      document.title = titleText;
+      const leagueText = `Minneapolis ${roman}`;
+      const metricText = `${activeYear} ${metric}`;
+      titleLeagueEl.textContent = leagueText;
+      titleMetricEl.textContent = metricText;
+      document.title = `${leagueText} — ${metricText}`;
     }
 
     function getWeek1Order(data, mode) {
@@ -1076,10 +1252,10 @@
       state = {};
       chartEl.classList.toggle("mode-pm", activeMode === "PM");
       week1Order = getWeek1Order(activeData, activeMode);
-      updateChartHeight();
+      syncResponsiveControls();
+      updateChartLayout();
       buildProgressMarkers();
 
-      const rowHeight = getRowHeight();
       const champTeam = activeYear === "2026" ? null : (CHAMPIONS[activeYear] || null);
 
       week1Order.forEach((team, idx) => {
@@ -1087,7 +1263,7 @@
 
         const row = document.createElement("div");
         row.className = "row";
-        row.style.transform = `translateY(${idx * rowHeight}px)`;
+        row.style.transform = `translateY(${idx * currentRowHeight}px)`;
 
         const rankCellEl = document.createElement("div");
         rankCellEl.className = "rank-cell";
@@ -1197,7 +1373,6 @@
     }
 
     function renderFrame() {
-      const rowHeight = getRowHeight();
       const sorted = currentWeek === 0
         ? week1Order
         : [...week1Order].sort((a, b) => {
@@ -1213,7 +1388,7 @@
           const item = state[team];
           const val = item.current;
           const rounded = Math.round(val);
-          item.row.style.transform = `translateY(${rankIndex * rowHeight}px)`;
+          item.row.style.transform = `translateY(${rankIndex * currentRowHeight}px)`;
           item.rankEl.textContent = rankIndex + 1;
 
           const widthPct = Math.min(50, (Math.abs(val) / maxAbs) * 50);
@@ -1233,7 +1408,7 @@
         const maxScore = Math.max(150, ...week1Order.map(t => state[t].current));
         sorted.forEach((team, rankIndex) => {
           const item = state[team];
-          item.row.style.transform = `translateY(${rankIndex * rowHeight}px)`;
+          item.row.style.transform = `translateY(${rankIndex * currentRowHeight}px)`;
           item.rankEl.textContent = rankIndex + 1;
 
           const pct = Math.min(100, (item.current / maxScore) * 100);
@@ -1277,6 +1452,12 @@
       requestAnimationFrame(tick);
     }
 
+    function handleViewportChange() {
+      syncResponsiveControls();
+      updateChartLayout();
+      renderFrame();
+    }
+
     pfBtn.addEventListener("click", () => switchMode("PF"));
     paBtn.addEventListener("click", () => switchMode("PA"));
     pmBtn.addEventListener("click", () => switchMode("PM"));
@@ -1311,7 +1492,11 @@
       }
     });
 
-    mobileQuery.addEventListener("change", () => { updateChartHeight(); renderFrame(); });
+    mobileQuery.addEventListener("change", handleViewportChange);
+    window.addEventListener("resize", handleViewportChange);
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener("resize", handleViewportChange);
+    }
 
     updateSpeedButton();
     resetSimulation();
