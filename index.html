@@ -102,6 +102,15 @@ table.tdy tr.gh th{cursor:default;text-align:left;border-top:1px solid #DBEAFE;b
 .ptr{position:fixed;top:0;left:50%;transform:translate(-50%,-60px);background:#2563EB;color:#fff;font:600 12px/1 inherit;font-family:inherit;padding:8px 14px;border-radius:0 0 12px 12px;z-index:20;transition:transform .15s;pointer-events:none}
 .ptr.on{transform:translate(-50%,0)}
 @media (max-width:600px){.rf{width:34px;padding:0;justify-content:center}.rf span{display:none}}
+html,body{height:100%}
+body{overflow:hidden}
+.wrap{height:100vh;height:100dvh;display:flex;flex-direction:column;padding-bottom:10px;overflow:hidden}
+header{flex:none}
+.sc{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;border-radius:12px}
+.card{overflow:visible}
+.sc>.src,.sc>.foot{position:sticky;left:0;width:min(100%,calc(100vw - 10px));box-sizing:border-box;padding-bottom:16px}
+thead th{position:sticky;top:0;z-index:4}
+thead th.stk{z-index:6}
 </style>
 </head>
 <body>
@@ -118,9 +127,11 @@ table.tdy tr.gh th{cursor:default;text-align:left;border-top:1px solid #DBEAFE;b
     </div>
     <div class="pills" id="pills" role="tablist" aria-label="Game day"></div>
   </header>
+  <div class="sc" id="sc">
   <div class="card"><table id="tb"><thead><tr id="hd"></tr></thead><tbody id="bd"></tbody></table></div>
   <div class="foot" id="foot"></div>
   <div class="src" id="src"></div>
+  </div>
 </div>
 <div class="bd" id="bk"></div>
 <aside class="dr" id="dr" role="dialog" aria-modal="true" aria-labelledby="dn" aria-hidden="true">
@@ -213,7 +224,7 @@ function renderToday(){
   document.getElementById("foot").textContent="";document.getElementById("foot").style.display="none";document.getElementById("src").style.marginTop="28px";
   document.getElementById('src').innerHTML='Schedule as of the latest daily update.<span class="tipn"> Tip times are Central; — means no time was listed.</span>'+(DATA.rankNote?' '+esc(DATA.rankNote):'');
 }
-function render(){meta();if(cur==='t'){renderToday();return}document.getElementById('tb').classList.remove('tdy');head();body()}
+function render(){const _sc=document.getElementById('sc');if(_sc&&window.__tab!==cur){_sc.scrollTop=0;window.__tab=cur}meta();if(cur==='t'){renderToday();return}document.getElementById('tb').classList.remove('tdy');head();body()}
 document.getElementById('pills').addEventListener('click',e=>{const b=e.target.closest('.pill');if(!b)return;cur=b.dataset.d==='t'?'t':+b.dataset.d;sk=null;sd=-1;render()});
 document.getElementById('hd').addEventListener('click',e=>{if(cur==='t')return;const th=e.target.closest('th');if(!th)return;const k=th.dataset.k;
   if(sk===k){sd=-sd}else{sk=k;sd=(k==='name'||k==='score')?1:-1}head();body()});
@@ -258,7 +269,8 @@ const stale=()=>Date.now()-lastOk>15*60e3||new Date().toLocaleDateString('en-CA'
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&stale())refresh(true)});
 window.addEventListener('pageshow',e=>{if(e.persisted&&stale())refresh(true)});
 let ty=null;
-document.addEventListener('touchstart',e=>{ty=(window.scrollY<=0&&!dr.classList.contains('open'))?e.touches[0].clientY:null},{passive:true});
+const sc=document.getElementById('sc');
+document.addEventListener('touchstart',e=>{ty=(sc.scrollTop<=0&&!dr.classList.contains('open')&&!e.target.closest('.dr'))?e.touches[0].clientY:null},{passive:true});
 document.addEventListener('touchmove',e=>{if(ty===null)return;ptr.classList.toggle('on',e.touches[0].clientY-ty>70)},{passive:true});
 document.addEventListener('touchend',e=>{if(ty===null)return;const go=ptr.classList.contains('on');ptr.classList.remove('on');ty=null;if(go)refresh()});
 render();
